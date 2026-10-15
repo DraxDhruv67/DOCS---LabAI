@@ -15,7 +15,6 @@ import {
   Send,
   Calendar,
   Upload,
-  History,
   Lock,
   ChevronRight,
   ChevronLeft,
@@ -27,17 +26,13 @@ import {
   AlertTriangle,
   XCircle,
   RotateCcw,
-  Check,
-  Copy,
   ShieldCheck,
   Maximize2,
   Minimize2,
   ShieldAlert,
 } from 'lucide-react';
 
-export default function StudentDashboard() { 
-
-    
+export default function StudentDashboard() {
   const studentTabs = [
     { id: 'sessions', label: 'Practical Lab Sessions', icon: Clock },
     { id: 'experiments', label: 'Course Experiments', icon: FileText },
@@ -65,8 +60,6 @@ export default function StudentDashboard() {
   const [questions, setQuestions] = useState<any[]>([]);
   const [activeQuestion, setActiveQuestion] = useState<any>(null);
   const [passedQuestions, setPassedQuestions] = useState<Set<string>>(new Set());
-  const [selectedTestCaseIdx, setSelectedTestCaseIdx] = useState<number>(0);
-  const [copiedInput, setCopiedInput] = useState<boolean>(false);
 
   const DEFAULT_CODE_TEMPLATES: Record<string, string> = {
     python: 'def solve():\n    # Read input and implement your solution\n    import sys\n    lines = sys.stdin.read().splitlines()\n    if lines:\n        print(lines[0])\n\nif __name__ == "__main__":\n    solve()',
@@ -77,9 +70,7 @@ export default function StudentDashboard() {
 
   // Coding workspace state
   const [selectedLanguage, setSelectedLanguage] = useState<string>('python');
-  const [code, setCode] = useState<string>(
-    DEFAULT_CODE_TEMPLATES['python']
-  );
+  const [code, setCode] = useState<string>(DEFAULT_CODE_TEMPLATES['python']);
 
   const [executing, setExecuting] = useState(false);
   const [execResult, setExecResult] = useState<any>(null);
@@ -147,7 +138,7 @@ export default function StudentDashboard() {
   // AI Chat state
   const [aiPrompt, setAiPrompt] = useState('');
   const [aiMessages, setAiMessages] = useState<Array<{ sender: 'user' | 'ai'; text: string }>>([
-    { sender: 'ai', text: 'Hello! I am your DOCS AI academic assistant. You can ask for algorithm clarifications, debugging hints, or syntax questions.' },
+    { sender: 'ai', text: 'Hello! I am your DOCS AI academic assistant. Ask for algorithm clarifications, logic debugging, or syntax suggestions.' },
   ]);
   const [aiLoading, setAiLoading] = useState(false);
 
@@ -197,9 +188,7 @@ export default function StudentDashboard() {
     setSelectedExperiment(exp);
     setActiveSessionInfo(sessionObj);
     setExecResult(null);
-    setSelectedTestCaseIdx(0);
 
-    // Difficulty ordering: EASY (1) -> MEDIUM (2) -> HARD (3)
     const difficultyOrder: Record<string, number> = { EASY: 1, MEDIUM: 2, HARD: 3 };
     const qList = [...(exp.questions || [])].sort((a: any, b: any) => {
       const diffA = difficultyOrder[a.difficulty?.toUpperCase()] || 2;
@@ -244,7 +233,6 @@ export default function StudentDashboard() {
     if (session.experiment) {
       handleOpenExperimentWorkspace(session.experiment, session);
     } else {
-      // Fallback fetch experiment details
       const res = await fetch(`/api/faculty/experiments?subjectId=${session.subjectId}`);
       const data = await res.json();
       if (data.experiments && data.experiments.length > 0) {
@@ -294,18 +282,11 @@ export default function StudentDashboard() {
   const handleProceedToNextLevel = (nextQ: any) => {
     setActiveQuestion(nextQ);
     setExecResult(null);
-    setSelectedTestCaseIdx(0);
     if (DEFAULT_CODE_TEMPLATES[selectedLanguage]) {
       setCode(DEFAULT_CODE_TEMPLATES[selectedLanguage]);
     }
     const currentSessId = activeSessionInfo?.id || sessions[0]?.id;
     if (currentSessId) fetchAttempts(currentSessId, nextQ.id);
-  };
-
-  const handleResetCode = () => {
-    if (DEFAULT_CODE_TEMPLATES[selectedLanguage]) {
-      setCode(DEFAULT_CODE_TEMPLATES[selectedLanguage]);
-    }
   };
 
   const fetchAttempts = (sessionId: string, questionId: string) => {
@@ -400,13 +381,10 @@ export default function StudentDashboard() {
   };
 
   if (!user) {
-
-  return (
-      <div className="min-h-screen bg-gray-50 text-gray-500 flex flex-col items-center justify-center gap-4 text-sm font-medium">
-        <div className="flex items-center gap-3">
-          <div className="w-5 h-5 border-2 border-cyan-500 border-t-transparent rounded-full animate-spin"></div>
-          <span>Loading Student Portal...</span>
-        </div>
+    return (
+      <div className="min-h-screen bg-slate-50 text-slate-500 flex flex-col items-center justify-center gap-3 text-xs font-medium">
+        <div className="w-5 h-5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin" />
+        <span>Loading Student Portal...</span>
       </div>
     );
   }
@@ -414,36 +392,35 @@ export default function StudentDashboard() {
   const activeSessions = sessions.filter((s) => s.status === 'ACTIVE');
   const scheduledSessions = sessions.filter((s) => s.status === 'SCHEDULED');
 
+  // DEDICATED FULLSCREEN LEETCODE-STYLE IDE WORKSPACE
   if (selectedExperiment) {
     const currentLevelIdx = questions.findIndex((q) => q.id === activeQuestion?.id);
     const isCurrentUnlocked = currentLevelIdx <= 0 || (currentLevelIdx > 0 && passedQuestions.has(questions[currentLevelIdx - 1]?.id));
-    const isCurrentPassed = activeQuestion ? passedQuestions.has(activeQuestion.id) : false;
     const nextQuestion = currentLevelIdx >= 0 && currentLevelIdx + 1 < questions.length ? questions[currentLevelIdx + 1] : null;
     const passedCount = questions.filter((q) => passedQuestions.has(q.id)).length;
 
     return (
-      <div className="fixed inset-0 w-screen h-screen bg-[#090d16] text-slate-100 flex flex-col z-50 overflow-hidden font-sans">
-        {/* TAB SWITCH WARNING OVERLAY BANNER */}
+      <div className="fixed inset-0 w-screen h-screen bg-[#0b0f19] text-slate-100 flex flex-col z-50 overflow-hidden font-sans">
+        {/* Anti-cheat tab switch banner */}
         {showTabSwitchWarning && (
-          <div className="bg-amber-500 text-gray-950 px-4 py-2 flex items-center justify-between text-xs font-bold shrink-0 shadow-lg animate-pulse z-50">
+          <div className="bg-amber-400 text-slate-950 px-4 py-2 flex items-center justify-between text-xs font-bold shrink-0 shadow-lg animate-pulse z-50">
             <div className="flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 shrink-0" />
               <span>
-                Tab Switch Detected! Window focus loss is logged during live lab evaluation. (Total Violations: {tabSwitchCount})
+                Tab Switch Detected! Focus loss is logged during live lab evaluation. (Total Violations: {tabSwitchCount})
               </span>
             </div>
             <button
               onClick={() => setShowTabSwitchWarning(false)}
-              className="px-3 py-1 bg-amber-950 text-amber-100 rounded-lg text-[11px] font-semibold hover:bg-black transition-colors cursor-pointer"
+              className="px-3 py-1 bg-slate-900 text-white rounded-lg text-[11px] font-semibold hover:bg-black transition-colors cursor-pointer"
             >
-              Acknowledge & Dismiss
+              Acknowledge
             </button>
           </div>
         )}
 
-        {/* LEETCODE-STYLE TOP NAVIGATION BAR */}
-        <header className="h-14 bg-[#1e293b] border-b border-slate-700/80 px-4 flex items-center justify-between shrink-0 shadow-md">
-          {/* Left: Back button & Problem Info */}
+        {/* TOP LEETCODE BAR */}
+        <header className="h-14 bg-[#111726] border-b border-slate-800 px-4 sm:px-6 flex items-center justify-between shrink-0 shadow-xs">
           <div className="flex items-center gap-3">
             <button
               onClick={() => {
@@ -460,27 +437,52 @@ export default function StudentDashboard() {
               <span>Back to Labs</span>
             </button>
 
-            <div className="h-5 w-px bg-slate-700" />
+            <div className="h-4 w-[1px] bg-slate-700 hidden sm:block" />
 
             <div className="flex items-center gap-2">
-              <span className="px-2 py-0.5 bg-blue-500/10 border border-blue-500/30 text-blue-400 text-xs font-mono font-bold rounded-md">
+              <span className="px-2 py-0.5 bg-indigo-500/10 border border-indigo-500/30 text-indigo-400 font-mono text-[11px] font-bold rounded-md">
                 Exp #{selectedExperiment.experimentNo}
               </span>
-              <span className="font-bold text-xs sm:text-sm text-slate-100 max-w-xs sm:max-w-md truncate">
+              <span className="font-bold text-xs sm:text-sm text-slate-100 truncate max-w-[200px] sm:max-w-[320px]">
                 {selectedExperiment.title}
               </span>
             </div>
-
-            {activeSessionInfo && (
-              <span className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold rounded-md">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                Live Practical
-              </span>
-            )}
           </div>
 
-          {/* Center: Language & Run Actions */}
-          <div className="flex items-center gap-2">
+          {/* Stepper pills */}
+          <div className="hidden md:flex items-center gap-1.5 bg-slate-900/80 p-1 rounded-xl border border-slate-800">
+            {questions.map((q, idx) => {
+              const isUnlocked = idx <= 0 || passedQuestions.has(questions[idx - 1]?.id);
+              const isPassed = passedQuestions.has(q.id);
+              const isActive = q.id === activeQuestion?.id;
+
+              return (
+                <button
+                  key={q.id}
+                  disabled={!isUnlocked}
+                  onClick={() => {
+                    setActiveQuestion(q);
+                    setExecResult(null);
+                  }}
+                  className={`px-3 py-1 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 cursor-pointer ${
+                    isActive
+                      ? 'bg-indigo-600 text-white font-bold shadow-xs'
+                      : isPassed
+                      ? 'bg-emerald-950/60 border border-emerald-700/60 text-emerald-300'
+                      : isUnlocked
+                      ? 'text-slate-300 hover:bg-slate-800'
+                      : 'text-slate-600 opacity-50 cursor-not-allowed'
+                  }`}
+                >
+                  {isPassed ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" /> : !isUnlocked ? <Lock className="w-3 h-3" /> : null}
+                  <span>L{idx + 1}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Actions & Fullscreen */}
+          <div className="flex items-center gap-2.5">
             <select
               value={selectedLanguage}
               onChange={(e) => {
@@ -490,279 +492,103 @@ export default function StudentDashboard() {
                   setCode(DEFAULT_CODE_TEMPLATES[newLang]);
                 }
               }}
-              className="px-3 py-1.5 bg-slate-800 border border-slate-700 rounded-xl text-xs text-blue-400 font-semibold cursor-pointer focus:outline-none focus:ring-1 focus:ring-blue-500"
+              className="px-3 py-1.5 bg-slate-800 border border-slate-700 text-slate-200 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
             >
               <option value="python">Python 3</option>
-              <option value="cpp">C++ 17</option>
-              <option value="c">C Standard</option>
+              <option value="c">C (GCC)</option>
+              <option value="cpp">C++ (G++)</option>
               <option value="java">Java 17</option>
             </select>
 
             <button
               onClick={handleRunCode}
               disabled={executing || !isCurrentUnlocked}
-              className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white rounded-xl text-xs font-bold transition-all shadow-md flex items-center gap-1.5 cursor-pointer"
+              className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 cursor-pointer"
             >
               {executing ? (
                 <>
                   <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  <span>Evaluating...</span>
+                  <span>Testing...</span>
                 </>
               ) : (
                 <>
                   <Play className="w-3.5 h-3.5 fill-current" />
-                  <span>Run & Test Code</span>
+                  <span>Run Code</span>
                 </>
               )}
             </button>
-          </div>
-
-          {/* Right: Anti-Cheat & Fullscreen */}
-          <div className="flex items-center gap-2.5">
-            <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 bg-slate-800/80 border border-slate-700 text-emerald-400 text-[11px] font-semibold rounded-lg">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Anti-Cheat Active</span>
-            </span>
-
-            {tabSwitchCount > 0 && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-500/10 border border-amber-500/30 text-amber-300 text-[11px] font-bold rounded-lg">
-                <AlertTriangle className="w-3 h-3 text-amber-400" />
-                <span>{tabSwitchCount} Switch(es)</span>
-              </span>
-            )}
 
             <button
               type="button"
               onClick={toggleFullScreen}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer border ${
+              className={`p-1.5 sm:px-3 sm:py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer border ${
                 isFullScreen
-                  ? 'bg-amber-500 hover:bg-amber-400 text-gray-950 border-amber-400 font-bold shadow-sm'
+                  ? 'bg-amber-400 text-slate-950 border-amber-400 font-bold'
                   : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700'
               }`}
-              title="Toggle Fullscreen LeetCode Mode"
+              title="Toggle Fullscreen"
             >
-              {isFullScreen ? (
-                <>
-                  <Minimize2 className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Exit Fullscreen</span>
-                </>
-              ) : (
-                <>
-                  <Maximize2 className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Full Screen IDE</span>
-                </>
-              )}
+              {isFullScreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+              <span className="hidden sm:inline">{isFullScreen ? 'Exit Fullscreen' : 'Full Screen'}</span>
             </button>
           </div>
         </header>
 
-        {/* MAIN BODY: 2-COLUMN SPLIT PANE */}
-        <div className="flex-1 h-[calc(100vh-3.5rem)] flex flex-col lg:flex-row overflow-hidden p-2 gap-2 bg-[#090d16]">
-          {/* LEFT COLUMN: PROBLEM STATEMENT & PROGRESSIVE LEVELS */}
-          <div className="w-full lg:w-[45%] h-full bg-[#1e293b] border border-slate-700/80 rounded-xl flex flex-col overflow-hidden shadow-lg">
-            {/* Level Stepper Bar */}
-            <div className="px-4 py-3 bg-slate-900/60 border-b border-slate-700/80 flex items-center justify-between gap-2 overflow-x-auto shrink-0">
-              <div className="flex items-center gap-2">
-                <Layers className="w-4 h-4 text-blue-400 shrink-0" />
-                <span className="text-xs font-bold text-slate-200 uppercase tracking-wider">
-                  Levels:
+        {/* 2-COLUMN SPLIT PANE */}
+        <div className="flex-1 h-[calc(100vh-3.5rem)] flex flex-col lg:flex-row overflow-hidden p-2 gap-2 bg-[#080c14]">
+          {/* LEFT: Problem description & Samples */}
+          <div className="w-full lg:w-[45%] h-full flex flex-col bg-[#0e1422] border border-slate-800 rounded-xl overflow-hidden shadow-2xs">
+            <div className="p-4 border-b border-slate-800/80 flex items-center justify-between shrink-0 bg-slate-900/50">
+              <div className="space-y-0.5">
+                <span className="text-[11px] font-mono text-indigo-400 font-semibold uppercase tracking-wider">
+                  Level {currentLevelIdx + 1} of {questions.length} • {activeQuestion?.difficulty || 'MEDIUM'}
                 </span>
-                <div className="flex items-center gap-1.5 overflow-x-auto py-0.5">
-                  {questions.map((q, idx) => {
-                    const isUnlocked = idx === 0 || passedQuestions.has(questions[idx - 1]?.id);
-                    const isPassed = passedQuestions.has(q.id);
-                    const isActive = activeQuestion?.id === q.id;
-
-                    return (
-                      <button
-                        key={q.id}
-                        disabled={!isUnlocked}
-                        onClick={() => {
-                          setActiveQuestion(q);
-                          setExecResult(null);
-                          setSelectedTestCaseIdx(0);
-                          const currentSessId = activeSessionInfo?.id || sessions[0]?.id;
-                          if (currentSessId) fetchAttempts(currentSessId, q.id);
-                        }}
-                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all flex items-center gap-1 ${
-                          isActive
-                            ? 'bg-blue-600 text-white shadow-sm ring-1 ring-blue-400'
-                            : isPassed
-                            ? 'bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30 cursor-pointer'
-                            : isUnlocked
-                            ? 'bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer'
-                            : 'bg-slate-800/40 text-slate-500 cursor-not-allowed opacity-50'
-                        }`}
-                      >
-                        {isPassed ? (
-                          <CheckCircle2 className="w-3 h-3 text-emerald-400" />
-                        ) : !isUnlocked ? (
-                          <Lock className="w-3 h-3" />
-                        ) : null}
-                        <span>L{idx + 1}</span>
-                      </button>
-                    );
-                  })}
-                </div>
+                <h2 className="text-sm sm:text-base font-bold text-white">{activeQuestion?.title || 'Problem Description'}</h2>
               </div>
-
-              <div className="text-[11px] font-semibold text-slate-400 shrink-0">
-                <span className="text-emerald-400 font-bold">{passedCount}</span>/{questions.length} Mastered
-              </div>
+              <span className="px-2.5 py-1 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-bold rounded-lg font-mono">
+                {activeQuestion?.marks || 10} Marks
+              </span>
             </div>
 
-            {/* Problem Details Body */}
-            <div className="flex-1 overflow-y-auto p-5 space-y-5 text-xs text-slate-300 leading-relaxed">
-              {!isCurrentUnlocked ? (
-                <div className="py-20 text-center space-y-3">
-                  <div className="w-12 h-12 bg-slate-800 rounded-full flex items-center justify-center mx-auto text-slate-500">
-                    <Lock className="w-6 h-6" />
+            <div className="flex-1 overflow-y-auto p-5 space-y-5 text-xs text-slate-300 leading-relaxed dark-scroll">
+              <div className="whitespace-pre-wrap">{activeQuestion?.description}</div>
+
+              {activeQuestion?.testCases && activeQuestion.testCases.filter((tc: any) => !tc.isHidden).length > 0 && (
+                <div className="space-y-3 pt-3 border-t border-slate-800">
+                  <h4 className="text-xs font-bold text-slate-200 flex items-center gap-1.5 uppercase tracking-wider">
+                    <Terminal className="w-3.5 h-3.5 text-indigo-400" /> Example Test Cases
+                  </h4>
+                  <div className="space-y-3">
+                    {activeQuestion.testCases
+                      .filter((tc: any) => !tc.isHidden)
+                      .map((tc: any, idx: number) => (
+                        <div key={idx} className="bg-slate-950/70 border border-slate-800/90 rounded-xl p-3.5 font-mono text-xs space-y-1.5">
+                          <div className="text-slate-500 font-bold text-[10px] uppercase tracking-wider">Sample #{idx + 1}</div>
+                          <div><span className="text-slate-400">Input: </span><span className="text-slate-200">{tc.input}</span></div>
+                          <div><span className="text-slate-400">Expected: </span><span className="text-emerald-400 font-bold">{tc.expectedOutput}</span></div>
+                        </div>
+                      ))}
                   </div>
-                  <h3 className="text-base font-bold text-white">Level Locked</h3>
-                  <p className="text-slate-400 max-w-xs mx-auto text-xs">
-                    Solve and pass the previous challenge first to unlock this question.
-                  </p>
                 </div>
-              ) : (
-                <>
-                  <div className="space-y-2 border-b border-slate-700 pb-4">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-bold text-blue-400 bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 rounded">
-                        Level {currentLevelIdx + 1} of {questions.length}
-                      </span>
-                      <div className="flex items-center gap-2">
-                        <span
-                          className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded ${
-                            activeQuestion?.difficulty === 'EASY'
-                              ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                              : activeQuestion?.difficulty === 'HARD'
-                              ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
-                              : 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
-                          }`}
-                        >
-                          {activeQuestion?.difficulty || 'MEDIUM'}
-                        </span>
-                        <span className="text-[11px] font-bold text-slate-300 bg-slate-800 px-2 py-0.5 rounded border border-slate-700">
-                          {activeQuestion?.marks || 10} Marks
-                        </span>
-                      </div>
-                    </div>
-
-                    <h2 className="text-base sm:text-lg font-bold text-white leading-tight">
-                      {activeQuestion?.title || selectedExperiment.title}
-                    </h2>
-
-                    {isCurrentPassed && (
-                      <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 rounded-md text-[11px] font-semibold">
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        <span>Level Mastered & Passed</span>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Description */}
-                  <div className="space-y-2">
-                    <h4 className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                      Problem Statement
-                    </h4>
-                    <p className="text-slate-300 whitespace-pre-wrap leading-relaxed text-xs">
-                      {activeQuestion?.description || selectedExperiment.description}
-                    </p>
-                  </div>
-
-                  {/* Sample Test Case */}
-                  {activeQuestion?.testCases && activeQuestion.testCases.length > 0 && (
-                    <div className="space-y-3 pt-2">
-                      <div className="flex items-center justify-between">
-                        <h4 className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                          Sample Test Case
-                        </h4>
-                        <button
-                          onClick={() => {
-                            navigator.clipboard.writeText(activeQuestion.testCases[0]?.input || '');
-                            setCopiedInput(true);
-                            setTimeout(() => setCopiedInput(false), 1500);
-                          }}
-                          className="text-[11px] text-blue-400 hover:text-blue-300 flex items-center gap-1 cursor-pointer"
-                        >
-                          {copiedInput ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
-                          <span>{copiedInput ? 'Copied' : 'Copy Input'}</span>
-                        </button>
-                      </div>
-
-                      <div className="space-y-2 font-mono text-xs">
-                        <div>
-                          <span className="text-slate-400 text-[10px] uppercase font-bold block mb-1">Input:</span>
-                          <pre className="p-2.5 bg-slate-900 border border-slate-700 rounded-lg text-slate-200 overflow-x-auto whitespace-pre-wrap">
-                            {activeQuestion.testCases[0]?.input || '(Empty Input)'}
-                          </pre>
-                        </div>
-                        <div>
-                          <span className="text-slate-400 text-[10px] uppercase font-bold block mb-1">Expected Output:</span>
-                          <pre className="p-2.5 bg-slate-900 border border-slate-700 rounded-lg text-emerald-400 font-semibold overflow-x-auto whitespace-pre-wrap">
-                            {activeQuestion.testCases[0]?.expectedOutput || '(Empty Output)'}
-                          </pre>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Security Notice */}
-                  <div className="p-3 bg-slate-900/60 border border-slate-700 rounded-xl text-[11px] text-slate-400 flex items-start gap-2">
-                    <ShieldCheck className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" />
-                    <div>
-                      <strong className="text-slate-300">Automated Sandbox:</strong> Code executes in an isolated environment against public and hidden test cases.
-                    </div>
-                  </div>
-                </>
               )}
             </div>
           </div>
 
-          {/* RIGHT COLUMN: FULL-HEIGHT CODE EDITOR & CONSOLE DRAWER */}
-          <div className="flex-1 h-full bg-[#1e293b] border border-slate-700/80 rounded-xl flex flex-col overflow-hidden shadow-lg">
-            {/* Editor Top Bar */}
-            <div className="h-10 bg-slate-900 px-4 border-b border-slate-700/80 flex items-center justify-between text-xs shrink-0">
-              <div className="flex items-center gap-2">
-                <Terminal className="w-4 h-4 text-blue-400" />
-                <span className="font-mono font-semibold text-slate-300">
-                  solution.{selectedLanguage === 'python' ? 'py' : selectedLanguage === 'cpp' ? 'cpp' : selectedLanguage === 'java' ? 'java' : 'c'}
-                </span>
-                <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[10px] font-semibold rounded">
-                  <ShieldCheck className="w-3 h-3 text-emerald-400" /> Paste Protected
-                </span>
-              </div>
-
-              <button
-                type="button"
-                onClick={handleResetCode}
-                title="Reset to starter template"
-                className="px-2.5 py-1 text-slate-400 hover:text-slate-200 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer"
-              >
-                <RotateCcw className="w-3 h-3" /> Reset Code
-              </button>
-            </div>
-
-            {/* Paste Blocked Warning Banner */}
+          {/* RIGHT: Editor & Console Drawer */}
+          <div className="w-full lg:w-[55%] h-full flex flex-col bg-[#0e1422] border border-slate-800 rounded-xl overflow-hidden shadow-2xs">
+            {/* Anti-cheat banner */}
             {showPasteWarning && (
-              <div className="p-2.5 bg-rose-500/10 border-b border-rose-500/30 text-rose-300 text-xs flex items-center justify-between shrink-0">
+              <div className="p-2.5 bg-rose-500/10 border-b border-rose-500/30 text-xs text-rose-300 flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <ShieldAlert className="w-4 h-4 text-rose-400 shrink-0" />
-                  <span>
-                    <strong>Anti-Cheat Active:</strong> External clipboard pasting is disabled in Exam Mode to preserve individual work integrity. (Blocked: {pasteAttempts})
-                  </span>
+                  <span>External clipboard pasting is disabled in Exam Mode to ensure work integrity. (Blocked: {pasteAttempts})</span>
                 </div>
-                <button
-                  onClick={() => setShowPasteWarning(false)}
-                  className="text-rose-400 hover:text-rose-200 font-bold ml-2 text-sm cursor-pointer"
-                >
-                  &times;
-                </button>
+                <button onClick={() => setShowPasteWarning(false)} className="text-rose-400 font-bold ml-2 text-sm cursor-pointer">&times;</button>
               </div>
             )}
 
-            {/* Editor Textarea */}
-            <div className="flex-1 bg-[#0f172a] relative overflow-hidden flex flex-col p-1">
+            {/* Editor textarea */}
+            <div className="flex-1 bg-[#090d16] p-2 overflow-hidden flex flex-col">
               <textarea
                 value={code}
                 disabled={!isCurrentUnlocked}
@@ -770,27 +596,25 @@ export default function StudentDashboard() {
                 onChange={(e) => setCode(e.target.value)}
                 placeholder="Write your solution here..."
                 spellCheck={false}
-                className="flex-1 w-full p-4 bg-[#0f172a] text-slate-100 font-mono text-xs leading-relaxed focus:outline-none resize-none selection:bg-blue-600 selection:text-white"
+                className="flex-1 w-full p-4 bg-transparent text-slate-100 font-mono text-xs leading-relaxed focus:outline-none resize-none selection:bg-indigo-600 selection:text-white dark-scroll"
               />
             </div>
 
             {/* BOTTOM CONSOLE DRAWER */}
-            <div className="h-56 sm:h-64 bg-slate-900 border-t border-slate-700 flex flex-col shrink-0">
-              <div className="h-9 px-4 bg-slate-950/80 border-b border-slate-800 flex items-center justify-between text-xs shrink-0">
+            <div className="h-60 bg-[#0d121f] border-t border-slate-800 flex flex-col shrink-0">
+              <div className="h-9 px-4 bg-slate-950/70 border-b border-slate-800 flex items-center justify-between text-xs shrink-0">
                 <div className="flex items-center gap-2 font-bold text-slate-300">
-                  <Code2 className="w-3.5 h-3.5 text-blue-400" />
-                  <span>Execution Output & Test Results</span>
+                  <Code2 className="w-3.5 h-3.5 text-indigo-400" />
+                  <span>Execution Output & Test Suite</span>
                 </div>
 
                 {execResult && (
                   <div className="flex items-center gap-3 text-[11px] font-mono">
-                    <span
-                      className={`px-2 py-0.5 rounded font-bold ${
-                        execResult.status === 'PASSED'
-                          ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                          : 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
-                      }`}
-                    >
+                    <span className={`px-2 py-0.5 rounded font-bold ${
+                      execResult.status === 'PASSED'
+                        ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                        : 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
+                    }`}>
                       {execResult.status}
                     </span>
                     <span className="text-slate-400">⏱️ {execResult.executionTime}ms</span>
@@ -800,25 +624,23 @@ export default function StudentDashboard() {
                 )}
               </div>
 
-              {/* Console Body */}
-              <div className="flex-1 overflow-y-auto p-4 space-y-3 font-mono text-xs">
+              <div className="flex-1 overflow-y-auto p-4 space-y-3 font-mono text-xs dark-scroll">
                 {!execResult ? (
-                  <div className="py-10 text-center text-slate-500 text-xs">
-                    Ready to test. Click <strong className="text-emerald-400">"Run & Test Code"</strong> above to evaluate your code in the sandbox.
+                  <div className="py-12 text-center text-slate-500 text-xs">
+                    Ready to test. Click <strong className="text-emerald-400">"Run Code"</strong> above to evaluate test cases.
                   </div>
                 ) : (
                   <>
-                    {/* Level Passed Banner */}
                     {execResult.status === 'PASSED' && (
                       <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-lg flex items-center justify-between">
                         <div className="flex items-center gap-2 text-emerald-400 font-bold">
                           <CheckCircle2 className="w-4 h-4" />
-                          <span>Level {currentLevelIdx + 1} Passed! All test cases succeeded.</span>
+                          <span>Level {currentLevelIdx + 1} Cleared! All test cases passed.</span>
                         </div>
                         {nextQuestion && (
                           <button
                             onClick={() => handleProceedToNextLevel(nextQuestion)}
-                            className="px-3 py-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-lg text-xs transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
+                            className="px-3 py-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-lg text-xs transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
                           >
                             <span>Proceed to Level {currentLevelIdx + 2}</span>
                             <ArrowRight className="w-3.5 h-3.5" />
@@ -827,7 +649,6 @@ export default function StudentDashboard() {
                       </div>
                     )}
 
-                    {/* Test Results List */}
                     {execResult.testResults && execResult.testResults.length > 0 && (
                       <div className="space-y-2">
                         {execResult.testResults.map((tc: any, i: number) => (
@@ -835,17 +656,17 @@ export default function StudentDashboard() {
                             key={i}
                             className={`p-3 rounded-lg border text-xs font-mono ${
                               tc.passed
-                                ? 'bg-emerald-950/30 border-emerald-800/50 text-emerald-300'
-                                : 'bg-rose-950/30 border-rose-800/50 text-rose-300'
+                                ? 'bg-emerald-950/20 border-emerald-800/40 text-emerald-300'
+                                : 'bg-rose-950/20 border-rose-800/40 text-rose-300'
                             }`}
                           >
                             <div className="flex items-center justify-between font-bold mb-1">
-                              <span>Test Case #{i + 1} {tc.isHidden ? '(Hidden)' : '(Public)'}</span>
+                              <span>Test Case #{i + 1} {tc.isHidden ? '(Hidden Academic)' : '(Public)'}</span>
                               <span>{tc.passed ? '✓ PASSED' : '✗ FAILED'}</span>
                             </div>
                             {!tc.isHidden && !tc.passed && (
-                              <div className="space-y-1 text-[11px] pt-1">
-                                <div>Input: <span className="text-slate-300">{tc.input}</span></div>
+                              <div className="space-y-0.5 text-[11px] pt-1 text-slate-300">
+                                <div>Input: <span className="text-slate-100">{tc.input}</span></div>
                                 <div>Expected: <span className="text-emerald-400">{tc.expectedOutput || tc.expected}</span></div>
                                 <div>Actual: <span className="text-rose-400">{tc.actualOutput || tc.actual || '(No output)'}</span></div>
                               </div>
@@ -855,11 +676,10 @@ export default function StudentDashboard() {
                       </div>
                     )}
 
-                    {/* AI Feedback */}
                     {execResult.aiSuggestions && (
-                      <div className="p-3 bg-indigo-950/40 border border-indigo-800/50 rounded-lg text-xs text-indigo-300 space-y-1">
+                      <div className="p-3 bg-indigo-950/30 border border-indigo-800/50 rounded-lg text-xs text-indigo-300 space-y-1">
                         <div className="font-bold flex items-center gap-1.5 text-indigo-400">
-                          <Sparkles className="w-3.5 h-3.5" /> AI Academic Tutor Hint
+                          <Sparkles className="w-3.5 h-3.5" /> Academic AI Tutor Hint
                         </div>
                         <p>{execResult.aiSuggestions}</p>
                       </div>
@@ -874,6 +694,7 @@ export default function StudentDashboard() {
     );
   }
 
+  // STANDARD STUDENT DASHBOARD
   return (
     <SidebarLayout 
       user={user} 
@@ -885,97 +706,106 @@ export default function StudentDashboard() {
       }}
     >
       <div className="space-y-8">
-        {/* Professional Academic Student Header */}
-        <div className="bg-white border border-gray-200 rounded-2xl p-6 sm:p-8 shadow-xl">
+        {/* Student Academic Header */}
+        <div className="bg-white border border-slate-200/90 rounded-3xl p-6 sm:p-8 shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="space-y-2">
-              <div className="inline-flex items-center gap-2 px-3 py-1 bg-blue-50 border border-blue-200 rounded-lg text-blue-700 text-xs font-semibold uppercase tracking-wider">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-indigo-50 border border-indigo-200/80 rounded-full text-indigo-700 text-xs font-semibold">
                 <GraduationCap className="w-3.5 h-3.5" /> Student Academic Workspace
               </div>
-              <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight">
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
                 {user.name}
               </h1>
-              <p className="text-gray-500 text-xs sm:text-sm">
-                Roll No: <span className="text-gray-800 font-mono font-semibold">{user.rollNo || '21DS05'}</span> | Batch: <span className="text-gray-800 font-semibold">{user.batch?.name || 'Batch 1'}</span> ({user.batch?.division?.name || 'Division D'}) | Department: <span className="text-gray-800 font-semibold">CSE (Data Science)</span>
-              </p>
+              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 pt-0.5">
+                <span className="px-2.5 py-1 rounded-lg bg-slate-100 font-mono text-slate-700 font-semibold">
+                  Roll No: {user.rollNo || '21DS05'}
+                </span>
+                <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-medium">
+                  {user.batch?.name || 'Batch 1'} ({user.batch?.division?.name || 'Div D'})
+                </span>
+                <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-medium">
+                  CSE (Data Science)
+                </span>
+              </div>
             </div>
 
-            {/* Quick Status Pill */}
             <div className="flex items-center gap-3">
-              <div className="px-4 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-700">
-                <span className="text-gray-500">Active Labs: </span>
-                <strong className="text-emerald-400">{activeSessions.length} Live</strong>
+              <div className="px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-xs flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                <span className="text-slate-500 font-medium">Active Labs:</span>
+                <strong className="text-emerald-700 font-bold">{activeSessions.length} Live</strong>
               </div>
-              <div className="px-4 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-700">
-                <span className="text-gray-500">Scheduled: </span>
-                <strong className="text-blue-400">{scheduledSessions.length} Upcoming</strong>
+              <div className="px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-xs flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-indigo-500" />
+                <span className="text-slate-500 font-medium">Scheduled:</span>
+                <strong className="text-indigo-700 font-bold">{scheduledSessions.length} Upcoming</strong>
               </div>
             </div>
           </div>
-          </div>
-          {/* TAB 1: PRACTICAL LAB SESSIONS (DEFAULT) */}
+        </div>
+
+        {/* TAB 1: PRACTICAL LAB SESSIONS */}
         {activeTab === 'sessions' && !selectedExperiment && (
-          <div className="space-y-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
-                  <Clock className="w-5 h-5 text-blue-700" /> Allocated Practical Lab Sessions
-                </h2>
-                <p className="text-xs text-gray-500">View live active labs and upcoming scheduled sessions for your batch.</p>
-              </div>
+          <div className="space-y-5">
+            <div>
+              <h2 className="text-lg font-bold tracking-tight text-slate-900 flex items-center gap-2">
+                <Clock className="w-5 h-5 text-indigo-600" /> Allocated Practical Lab Sessions
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">Live evaluation sessions and scheduled laboratories for your batch.</p>
             </div>
 
-            <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-md">
-              <table className="w-full text-left text-xs text-gray-700">
-                <thead className="bg-gray-50 text-gray-500 font-semibold uppercase tracking-wider">
+            <div className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-2xs">
+              <table className="w-full text-left text-xs text-slate-700">
+                <thead className="bg-slate-50/80 border-b border-slate-200 text-slate-500 font-semibold uppercase tracking-wider text-[11px]">
                   <tr>
-                    <th className="py-3.5 px-4">Subject</th>
-                    <th className="py-3.5 px-4">Experiment</th>
-                    <th className="py-3.5 px-4">Faculty in Charge</th>
-                    <th className="py-3.5 px-4">Date & Time Range</th>
-                    <th className="py-3.5 px-4">Status</th>
-                    <th className="py-3.5 px-4 text-right">Actions</th>
+                    <th className="py-3.5 px-5">Subject</th>
+                    <th className="py-3.5 px-5">Experiment</th>
+                    <th className="py-3.5 px-5">Faculty</th>
+                    <th className="py-3.5 px-5">Time Window</th>
+                    <th className="py-3.5 px-5">Status</th>
+                    <th className="py-3.5 px-5 text-right">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800">
+                <tbody className="divide-y divide-slate-100">
                   {sessions.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="py-8 text-center text-gray-500 italic">
+                      <td colSpan={6} className="py-10 text-center text-slate-400 italic">
                         No practical lab sessions scheduled yet for your batch.
                       </td>
                     </tr>
                   ) : (
                     sessions.map((sess) => (
-                      <tr key={sess.id} className="hover:bg-gray-100/40 transition-colors">
-                        <td className="py-3.5 px-4 font-semibold text-gray-900">{sess.subject?.name}</td>
-                        <td className="py-3.5 px-4 text-gray-800">{sess.experiment?.title || 'Experiment'}</td>
-                        <td className="py-3.5 px-4">{sess.faculty?.name || 'Faculty in Charge'}</td>
-                        <td className="py-3.5 px-4 text-gray-500 font-mono text-[11px]">
-                          {new Date(sess.startTime).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })} - {new Date(sess.endTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      <tr key={sess.id} className="hover:bg-slate-50/70 transition-colors">
+                        <td className="py-3.5 px-5 font-semibold text-slate-900">{sess.subject?.name}</td>
+                        <td className="py-3.5 px-5 text-slate-800">{sess.experiment?.title || 'Experiment'}</td>
+                        <td className="py-3.5 px-5 text-slate-600">{sess.faculty?.name || 'Faculty in Charge'}</td>
+                        <td className="py-3.5 px-5 font-mono text-[11px] text-slate-500">
+                          {new Date(sess.startTime).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                         </td>
-                        <td className="py-3.5 px-4">
+                        <td className="py-3.5 px-5">
                           <span
-                            className={`px-2.5 py-1 rounded text-[10px] font-bold ${
+                            className={`px-2.5 py-1 rounded-full text-[10px] font-bold border ${
                               sess.status === 'ACTIVE'
-                                ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                                 : sess.status === 'COMPLETED'
-                                ? 'bg-gray-100 text-gray-500 border border-gray-200'
-                                : 'bg-blue-500/20 text-blue-400 border border-blue-500/40'
+                                ? 'bg-slate-100 text-slate-600 border-slate-200'
+                                : 'bg-indigo-50 text-indigo-700 border-indigo-200'
                             }`}
                           >
                             {sess.status}
                           </span>
                         </td>
-                        <td className="py-3.5 px-4 text-right">
+                        <td className="py-3.5 px-5 text-right">
                           <button
                             onClick={() => handleEnterLabSession(sess)}
-                            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all shadow-sm flex items-center gap-1.5 ml-auto cursor-pointer ${
+                            className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all shadow-xs flex items-center gap-1.5 ml-auto cursor-pointer ${
                               sess.status === 'ACTIVE'
-                                ? 'bg-emerald-600 hover:bg-emerald-500 text-gray-900'
-                                : 'bg-gray-100 hover:bg-slate-700 text-gray-800 border border-gray-200'
+                                ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
+                                : 'bg-slate-900 hover:bg-slate-800 text-white'
                             }`}
                           >
-                            <Play className="w-3.5 h-3.5 fill-current" /> {sess.status === 'ACTIVE' ? 'Enter Live Lab' : 'Open Workspace'}
+                            <Play className="w-3.5 h-3.5 fill-current" />
+                            <span>{sess.status === 'ACTIVE' ? 'Enter Live Lab' : 'Open Workspace'}</span>
                           </button>
                         </td>
                       </tr>
@@ -992,21 +822,21 @@ export default function StudentDashboard() {
           <div className="space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
-                  <FileText className="w-5 h-5 text-blue-700" /> Syllabus Experiments Catalog
+                <h2 className="text-lg font-bold tracking-tight text-slate-900 flex items-center gap-2">
+                  <FileText className="w-5 h-5 text-indigo-600" /> Syllabus Experiments Catalog
                 </h2>
-                <p className="text-xs text-gray-500">Select an experiment to practice and solve coding questions.</p>
+                <p className="text-xs text-slate-500 mt-0.5">Select an experiment to practice and solve graded questions.</p>
               </div>
 
               <div className="flex items-center gap-2">
-                <span className="text-xs text-gray-500 font-medium">Subject:</span>
+                <span className="text-xs text-slate-500 font-medium">Subject:</span>
                 <select
                   value={selectedSubjectId}
                   onChange={(e) => {
                     setSelectedSubjectId(e.target.value);
                     fetchSubjectExperiments(e.target.value);
                   }}
-                  className="px-3 py-2 bg-white border border-gray-200 rounded-xl text-xs text-gray-900 font-medium"
+                  className="px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-900 font-medium focus:ring-2 focus:ring-indigo-500/20 shadow-2xs"
                 >
                   {subjects.map((s) => (
                     <option key={s.id} value={s.id}>
@@ -1017,34 +847,35 @@ export default function StudentDashboard() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               {experiments.length === 0 ? (
-                <div className="col-span-2 p-12 text-center bg-white border border-gray-200 rounded-2xl text-gray-500 text-xs">
+                <div className="col-span-2 p-12 text-center bg-white border border-slate-200/90 rounded-2xl text-slate-400 text-xs">
                   No experiments found for this subject.
                 </div>
               ) : (
                 experiments.map((exp) => (
-                  <div key={exp.id} className="bg-white border border-gray-200 rounded-2xl p-6 space-y-4 shadow-md">
-                    <div className="flex items-center justify-between border-b border-gray-200 pb-3">
+                  <div key={exp.id} className="bg-white border border-slate-200/90 rounded-2xl p-6 space-y-4 hover:border-slate-300 hover:shadow-md transition-all shadow-2xs">
+                    <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                       <div className="flex items-center gap-2.5">
-                        <span className="w-8 h-8 rounded-lg bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-700 font-bold text-xs font-mono">
+                        <span className="w-8 h-8 rounded-lg bg-indigo-50 border border-indigo-200/80 flex items-center justify-center text-indigo-700 font-bold text-xs font-mono">
                           #{exp.experimentNo}
                         </span>
-                        <h3 className="text-base font-bold text-gray-900">{exp.title}</h3>
+                        <h3 className="text-sm sm:text-base font-bold text-slate-900">{exp.title}</h3>
                       </div>
                     </div>
 
-                    <p className="text-xs text-gray-700 leading-relaxed">{exp.description}</p>
+                    <p className="text-xs text-slate-600 leading-relaxed">{exp.description}</p>
 
                     <div className="pt-2 flex items-center justify-between">
-                      <span className="text-[11px] text-gray-500">
-                        {exp.questions?.length || 0} Questions Available
+                      <span className="text-[11px] text-slate-500 font-medium">
+                        {exp.questions?.length || 0} Graded Challenges
                       </span>
                       <button
                         onClick={() => handleOpenExperimentWorkspace(exp)}
-                        className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-gray-900 rounded-xl text-xs font-semibold transition-all shadow-sm flex items-center gap-1.5 cursor-pointer"
+                        className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
                       >
-                        Open Practical <ChevronRight className="w-4 h-4" />
+                        <span>Open Practical</span>
+                        <ChevronRight className="w-4 h-4" />
                       </button>
                     </div>
                   </div>
@@ -1054,14 +885,9 @@ export default function StudentDashboard() {
           </div>
         )}
 
-
         {/* TAB 3: TIMETABLE SCHEDULE */}
         {activeTab === 'timetable' && (
           <div className="space-y-6">
-            <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2 mb-2">
-              <Calendar className="w-5 h-5 text-blue-700" /> Allocated Lab Timetable Schedule
-            </h2>
-
             <TimetableMonthView slots={timetableSlots} userName={user?.name || 'Student'} />
           </div>
         )}
@@ -1069,31 +895,38 @@ export default function StudentDashboard() {
         {/* TAB 4: ASSIGNMENTS */}
         {activeTab === 'assignments' && (
           <div className="space-y-6">
-            <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
-              <Upload className="w-5 h-5 text-blue-700" /> Course Assignments
-            </h2>
+            <div>
+              <h2 className="text-lg font-bold tracking-tight text-slate-900 flex items-center gap-2">
+                <Upload className="w-5 h-5 text-indigo-600" /> Course Assignments
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">Submit homework, practical project files, and write-ups.</p>
+            </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               {assignments.length === 0 ? (
-                <div className="col-span-2 p-12 text-center bg-white border border-gray-200 rounded-2xl text-gray-500 text-xs">
+                <div className="col-span-2 p-12 text-center bg-white border border-slate-200/90 rounded-2xl text-slate-400 text-xs">
                   No assignments posted yet for your batch.
                 </div>
               ) : (
                 assignments.map((asg) => (
-                  <div key={asg.id} className="bg-white border border-gray-200 rounded-2xl p-6 space-y-4 shadow-md">
-                    <div className="flex items-center justify-between border-b border-gray-200 pb-3">
-                      <h3 className="text-base font-bold text-gray-900">{asg.title}</h3>
-                      <span className="text-xs font-semibold text-emerald-400">{asg.maxMarks} Marks</span>
+                  <div key={asg.id} className="bg-white border border-slate-200/90 rounded-2xl p-6 space-y-4 shadow-2xs hover:shadow-md transition-all">
+                    <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                      <h3 className="text-sm sm:text-base font-bold text-slate-900">{asg.title}</h3>
+                      <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono">
+                        {asg.maxMarks} Marks
+                      </span>
                     </div>
-                    <p className="text-xs text-gray-700">{asg.description}</p>
+                    <p className="text-xs text-slate-600 leading-relaxed">{asg.description}</p>
 
                     <div className="pt-2 flex items-center justify-between">
-                      <span className="text-[11px] text-gray-500">Deadline: {new Date(asg.deadline).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
+                      <span className="text-[11px] text-slate-400 font-medium">
+                        Due: {new Date(asg.deadline).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                      </span>
                       <button
                         onClick={() => setSelectedAssignment(asg)}
-                        className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-gray-900 rounded-xl text-xs font-semibold shadow-md cursor-pointer"
+                        className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold shadow-xs transition-all cursor-pointer"
                       >
-                        Submit Assignment
+                        Submit Solution
                       </button>
                     </div>
                   </div>
@@ -1103,164 +936,160 @@ export default function StudentDashboard() {
           </div>
         )}
 
-        {/* TAB 5: AI ASSISTANT */}
+        {/* TAB 5: AI ACADEMIC ASSISTANT */}
         {activeTab === 'ai' && (
           <div className="space-y-6">
-            <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-indigo-700" /> DOCS AI Academic Assistant
-            </h2>
+            <div>
+              <h2 className="text-lg font-bold tracking-tight text-slate-900 flex items-center gap-2">
+                <Sparkles className="w-5 h-5 text-indigo-600" /> DOCS AI Academic Tutor
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">Interactive code explanation, hint suggestions, and logic debugging.</p>
+            </div>
 
-            <div className="bg-white border border-gray-200 rounded-2xl p-6 space-y-4 shadow-xl">
-              <div className="h-64 overflow-y-auto space-y-3 p-4 bg-gray-50 border border-gray-200 rounded-xl">
+            <div className="bg-white border border-slate-200/90 rounded-3xl p-6 space-y-4 shadow-2xs">
+              <div className="h-80 overflow-y-auto space-y-3 p-4 bg-slate-50/70 border border-slate-200/80 rounded-2xl">
                 {aiMessages.map((m, i) => (
                   <div key={i} className={`flex ${m.sender === 'user' ? 'justify-end' : 'justify-start'}`}>
-                    <div className={`max-w-md p-3 rounded-xl text-xs ${m.sender === 'user' ? 'bg-blue-600 text-gray-900' : 'bg-gray-100 text-gray-800'}`}>
+                    <div className={`max-w-lg p-3.5 rounded-2xl text-xs leading-relaxed ${
+                      m.sender === 'user'
+                        ? 'bg-slate-900 text-white'
+                        : 'bg-white border border-slate-200/90 text-slate-800 shadow-2xs'
+                    }`}>
                       {m.text}
                     </div>
                   </div>
                 ))}
               </div>
 
-              <form onSubmit={handleSendAiQuestion} className="flex gap-3">
+              <form onSubmit={handleSendAiQuestion} className="flex gap-2.5">
                 <input
                   type="text"
                   value={aiPrompt}
                   onChange={(e) => setAiPrompt(e.target.value)}
                   placeholder="Ask DOCS AI for coding hints or algorithm explanations..."
-                  className="flex-1 px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-900"
+                  className="flex-1 px-4 py-2.5 bg-slate-50/70 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-indigo-600 focus:ring-4 focus:ring-indigo-500/10 transition-all"
                 />
                 <button
                   type="submit"
                   disabled={aiLoading}
-                  className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-gray-900 font-semibold rounded-xl text-xs cursor-pointer disabled:opacity-50"
+                  className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-xs cursor-pointer disabled:opacity-50 transition-all shadow-xs"
                 >
-                  Send
+                  {aiLoading ? 'Thinking...' : 'Send'}
                 </button>
               </form>
             </div>
           </div>
         )}
 
-      {/* ASSIGNMENT SUBMISSION MODAL */}
-      {selectedAssignment && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white border border-gray-200 rounded-2xl p-6 max-w-md w-full space-y-4 shadow-2xl">
-            <h3 className="text-base font-bold text-gray-900 border-b border-gray-200 pb-3">Submit Solution for {selectedAssignment.title}</h3>
-            <form onSubmit={handleSubmitAssignment} className="space-y-4 text-xs">
-              <div>
-                <label className="block text-gray-500 mb-1">Text Solution / Notes</label>
-                <textarea
-                  rows={3}
-                  value={textSolution}
-                  onChange={(e) => setTextSolution(e.target.value)}
-                  placeholder="Paste solution or submission remarks..."
-                  className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-gray-900"
-                />
-              </div>
-
-              <div>
-                <label className="block text-gray-500 mb-1">Attach File (PDF, PNG, ZIP)</label>
-                <input
-                  type="file"
-                  onChange={(e) => setSubmissionFile(e.target.files ? e.target.files[0] : null)}
-                  className="w-full text-gray-700 text-xs"
-                />
-              </div>
-
-              {assignmentMessage && (
-                <div className="p-3 bg-blue-50 border border-blue-200 text-blue-700 rounded-xl text-center font-semibold">
-                  {assignmentMessage}
+        {/* ASSIGNMENT SUBMISSION MODAL */}
+        {selectedAssignment && (
+          <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+            <div className="bg-white border border-slate-200/90 rounded-3xl p-6 max-w-md w-full space-y-4 shadow-2xl">
+              <h3 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-3">
+                Submit Solution: {selectedAssignment.title}
+              </h3>
+              <form onSubmit={handleSubmitAssignment} className="space-y-4 text-xs">
+                <div>
+                  <label className="block text-slate-500 mb-1 font-medium">Text Solution / Notes</label>
+                  <textarea
+                    rows={3}
+                    value={textSolution}
+                    onChange={(e) => setTextSolution(e.target.value)}
+                    placeholder="Paste solution notes or remarks..."
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white focus:outline-none focus:border-indigo-600"
+                  />
                 </div>
+
+                <div>
+                  <label className="block text-slate-500 mb-1 font-medium">Attach File (PDF, PNG, ZIP)</label>
+                  <input
+                    type="file"
+                    onChange={(e) => setSubmissionFile(e.target.files ? e.target.files[0] : null)}
+                    className="w-full text-slate-600 text-xs"
+                  />
+                </div>
+
+                {assignmentMessage && (
+                  <div className="p-3 bg-indigo-50 border border-indigo-200 text-indigo-700 rounded-xl text-center font-medium">
+                    {assignmentMessage}
+                  </div>
+                )}
+
+                <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-100">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedAssignment(null)}
+                    className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={submittingAssignment}
+                    className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-50 shadow-xs"
+                  >
+                    {submittingAssignment ? 'Submitting...' : 'Confirm Submission'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* EXECUTION RESULT POPUP */}
+        {showResultPopup && execResult && (
+          <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+            <div className="bg-white border border-slate-200/90 rounded-3xl p-8 max-w-md w-full space-y-5 shadow-2xl text-center">
+              {execResult.status === 'PASSED' ? (
+                <>
+                  <div className="w-14 h-14 bg-emerald-50 border border-emerald-200 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-2">
+                    <CheckCircle2 className="w-7 h-7" />
+                  </div>
+                  <h3 className="text-xl font-bold text-slate-900 tracking-tight">Question Passed!</h3>
+                  <p className="text-xs text-slate-500">
+                    Excellent work! Your code successfully satisfied all test requirements.
+                  </p>
+                  <div className="grid grid-cols-2 gap-3 pt-2">
+                    <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
+                      <span className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold block mb-0.5">Execution Time</span>
+                      <span className="text-base font-mono font-bold text-indigo-600">{execResult.executionTime}ms</span>
+                    </div>
+                    <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
+                      <span className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold block mb-0.5">Memory Used</span>
+                      <span className="text-base font-mono font-bold text-emerald-600">{execResult.memoryUsed}MB</span>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="w-14 h-14 bg-rose-50 border border-rose-200 text-rose-600 rounded-full flex items-center justify-center mx-auto mb-2">
+                    {execResult.status === 'COMPILATION_ERROR' ? <AlertTriangle className="w-7 h-7" /> : <XCircle className="w-7 h-7" />}
+                  </div>
+                  <h3 className="text-xl font-bold text-slate-900 tracking-tight">
+                    {execResult.status === 'COMPILATION_ERROR' ? 'Compilation Error' : 'Test Cases Incomplete'}
+                  </h3>
+                  
+                  {execResult.aiSuggestions && (
+                    <div className="bg-indigo-50/70 border border-indigo-200/80 p-3.5 rounded-xl text-left text-xs">
+                      <div className="font-bold text-indigo-900 uppercase tracking-wider text-[10px] mb-1 flex items-center gap-1.5">
+                        <Sparkles className="w-3.5 h-3.5 text-indigo-600" /> AI Tutor Hint
+                      </div>
+                      <p className="text-indigo-800 leading-relaxed">{execResult.aiSuggestions}</p>
+                    </div>
+                  )}
+                </>
               )}
 
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-gray-200">
-                <button
-                  type="button"
-                  onClick={() => setSelectedAssignment(null)}
-                  className="px-4 py-2 bg-gray-100 text-gray-700 rounded-xl text-xs font-semibold cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={submittingAssignment}
-                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-gray-900 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-50"
-                >
-                  {submittingAssignment ? 'Submitting...' : 'Confirm Submission'}
-                </button>
-              </div>
-            </form>
+              <button
+                onClick={() => setShowResultPopup(false)}
+                className="w-full mt-2 px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold shadow-xs cursor-pointer transition-colors"
+              >
+                {execResult.status === 'PASSED' ? 'Continue' : 'Back to Workspace'}
+              </button>
+            </div>
           </div>
-        </div>
-      )}
-
-      {/* Execution Result Popup */}
-      {showResultPopup && execResult && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white border border-gray-200 rounded-2xl p-8 max-w-md w-full space-y-6 shadow-2xl text-center">
-            {execResult.status === 'PASSED' ? (
-              <>
-                <div className="w-16 h-16 bg-emerald-500/20 text-emerald-500 rounded-full flex items-center justify-center mx-auto mb-2">
-                  <CheckCircle2 className="w-8 h-8" />
-                </div>
-                <h3 className="text-2xl font-black text-gray-900 tracking-tight">Question Solved!</h3>
-                <p className="text-sm text-gray-500 pb-4 border-b border-gray-100">
-                  Great job! Your solution passed all test cases successfully.
-                </p>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="bg-gray-50 p-4 rounded-xl border border-gray-100 flex flex-col items-center justify-center">
-                    <span className="text-xs text-gray-500 uppercase tracking-wider font-semibold mb-1">Time</span>
-                    <span className="text-lg font-mono font-bold text-blue-700">{execResult.executionTime}ms</span>
-                  </div>
-                  <div className="bg-gray-50 p-4 rounded-xl border border-gray-100 flex flex-col items-center justify-center">
-                    <span className="text-xs text-gray-500 uppercase tracking-wider font-semibold mb-1">Memory</span>
-                    <span className="text-lg font-mono font-bold text-emerald-600">{execResult.memoryUsed}MB</span>
-                  </div>
-                </div>
-              </>
-            ) : (
-              <>
-                <div className="w-16 h-16 bg-red-500/20 text-red-500 rounded-full flex items-center justify-center mx-auto mb-2">
-                  {execResult.status === 'COMPILATION_ERROR' ? <AlertTriangle className="w-8 h-8" /> : <XCircle className="w-8 h-8" />}
-                </div>
-                <h3 className="text-2xl font-black text-gray-900 tracking-tight">
-                  {execResult.status === 'COMPILATION_ERROR' ? 'Compilation Error' : execResult.status === 'RUNTIME_ERROR' ? 'Runtime Error' : 'Test Case Failed'}
-                </h3>
-                
-                {execResult.aiSuggestions && (
-                  <div className="bg-indigo-50/50 border border-indigo-100 p-4 rounded-xl text-left mt-4">
-                    <h4 className="text-xs font-bold text-indigo-800 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5" /> AI Hint
-                    </h4>
-                    <p className="text-xs text-indigo-900 leading-relaxed">{execResult.aiSuggestions}</p>
-                  </div>
-                )}
-                
-                {execResult.status !== 'PASSED' && execResult.testResults && execResult.testResults.length > 0 && (
-                  <div className="text-left bg-gray-50 p-4 rounded-xl border border-gray-100 max-h-40 overflow-y-auto mt-4 text-xs">
-                    <h4 className="font-bold text-gray-700 mb-2">Failing Test Cases:</h4>
-                    {execResult.testResults.filter((tr: any) => !tr.passed).map((tr: any, idx: number) => (
-                      <div key={idx} className="mb-2 last:mb-0">
-                        <div className="text-gray-500">Input: <span className="text-gray-900 font-mono">{tr.isHidden ? 'Hidden' : tr.input}</span></div>
-                        <div className="text-gray-500">Expected: <span className="text-emerald-600 font-mono">{tr.isHidden ? 'Hidden' : tr.expectedOutput}</span></div>
-                        <div className="text-gray-500">Got: <span className="text-red-600 font-mono">{tr.actualOutput}</span></div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </>
-            )}
-
-            <button
-              onClick={() => setShowResultPopup(false)}
-              className={`w-full mt-4 px-4 py-3 text-white rounded-xl text-sm font-bold shadow-md cursor-pointer transition-colors ${execResult.status === 'PASSED' ? 'bg-blue-600 hover:bg-blue-700' : 'bg-gray-800 hover:bg-gray-900'}`}
-            >
-              {execResult.status === 'PASSED' ? 'Continue' : 'Back to Editor'}
-            </button>
-          </div>
-        </div>
-      )}
-    </div>
+        )}
+      </div>
     </SidebarLayout>
   );
 }

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronLeft, ChevronRight, Check } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Check, Calendar, Clock, MapPin, User } from 'lucide-react';
 
 interface TimetableSlot {
   id: string;
@@ -22,7 +22,6 @@ export default function TimetableMonthView({ slots, userName }: { slots: Timetab
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   
   // Calculate start offset (0=Mon, 1=Tue, ..., 6=Sun)
-  // getDay() returns 0 for Sunday, 1 for Monday, etc.
   const firstDayOfMonth = new Date(year, month, 1).getDay();
   const startOffset = firstDayOfMonth === 0 ? 6 : firstDayOfMonth - 1;
   
@@ -45,7 +44,6 @@ export default function TimetableMonthView({ slots, userName }: { slots: Timetab
     return days[index % 7];
   };
 
-  // Derive unique subjects for the right sidebar course list filter
   const uniqueSubjects = Array.from(new Set(slots.map(s => s.subject?.name).filter(Boolean)));
   const [activeFilters, setActiveFilters] = useState<string[]>(uniqueSubjects as string[]);
 
@@ -53,45 +51,56 @@ export default function TimetableMonthView({ slots, userName }: { slots: Timetab
     setActiveFilters(prev => prev.includes(subj) ? prev.filter(s => s !== subj) : [...prev, subj]);
   };
 
-  // Predefined colors for blocks
-  const blockColors = ['bg-emerald-100 text-emerald-800', 'bg-blue-100 text-blue-800', 'bg-gray-200 text-gray-800'];
+  const slotBadgeStyles = [
+    'bg-indigo-50 border-indigo-200 text-indigo-700 hover:bg-indigo-100/70',
+    'bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100/70',
+    'bg-purple-50 border-purple-200 text-purple-700 hover:bg-purple-100/70',
+    'bg-amber-50 border-amber-200 text-amber-700 hover:bg-amber-100/70',
+  ];
 
   return (
-    <div className="bg-[#f0f2f5] p-2 sm:p-4 rounded-xl shadow-inner border border-gray-300 font-sans">
+    <div className="bg-white border border-slate-200/90 rounded-2xl p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.03)] font-sans">
       
-      {/* Smartboard Header Mimic */}
-      <div className="flex flex-col md:flex-row items-center justify-between bg-[#f0f2f5] pb-4 px-2">
-        <div className="flex items-center gap-4">
-          <h2 className="text-xl font-bold text-gray-800">{monthNames[month]} {year}</h2>
-          <span className="text-xs text-gray-500 hidden sm:inline-block">Select session/day or duration (month/week/day)</span>
+      {/* Calendar Header */}
+      <div className="flex flex-col md:flex-row items-start md:items-center justify-between pb-5 border-b border-slate-100 gap-4">
+        <div>
+          <div className="flex items-center gap-2.5">
+            <h2 className="text-xl font-bold tracking-tight text-slate-900">{monthNames[month]} {year}</h2>
+            <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-semibold">
+              {slots.length} Slots
+            </span>
+          </div>
+          <p className="text-xs text-slate-500 mt-0.5">Assigned practical laboratory timetables & laboratory allocations</p>
         </div>
 
-        <div className="flex items-center gap-4 mt-2 md:mt-0">
-          <div className="bg-white border border-gray-300 rounded-full px-4 py-1.5 text-sm font-medium text-gray-700 shadow-sm cursor-pointer hover:bg-gray-50">
-            {userName || 'Student'} ▾
-          </div>
-          
-          <div className="flex bg-white rounded-lg shadow-sm border border-gray-300 overflow-hidden text-sm font-medium">
-            <button className="px-3 py-1.5 bg-gray-200 text-gray-800 hover:bg-gray-300">Month</button>
-            <button className="px-3 py-1.5 text-gray-600 hover:bg-gray-100">Week</button>
-            <button className="px-3 py-1.5 text-gray-600 hover:bg-gray-100">Day</button>
+        <div className="flex items-center gap-3">
+          <div className="flex items-center bg-slate-100/80 p-0.5 rounded-xl border border-slate-200 text-xs font-medium text-slate-600">
+            <button className="px-3 py-1 bg-white text-slate-900 rounded-lg shadow-2xs font-semibold cursor-pointer">Month</button>
+            <button className="px-3 py-1 hover:text-slate-900 cursor-pointer">Week</button>
+            <button className="px-3 py-1 hover:text-slate-900 cursor-pointer">Day</button>
           </div>
 
-          <div className="flex items-center text-gray-600 gap-2">
-            <button onClick={prevMonth} className="p-1 hover:bg-gray-200 rounded-full cursor-pointer"><ChevronLeft className="w-5 h-5" /></button>
-            <span onClick={goToToday} className="font-semibold text-sm cursor-pointer hover:underline">Today</span>
-            <button onClick={nextMonth} className="p-1 hover:bg-gray-200 rounded-full cursor-pointer"><ChevronRight className="w-5 h-5" /></button>
+          <div className="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-xl px-1.5 py-1">
+            <button onClick={prevMonth} className="p-1 hover:bg-slate-200/70 rounded-lg text-slate-600 transition-colors cursor-pointer">
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <button onClick={goToToday} className="px-2 text-xs font-semibold text-slate-700 hover:text-slate-900 cursor-pointer">
+              Today
+            </button>
+            <button onClick={nextMonth} className="p-1 hover:bg-slate-200/70 rounded-lg text-slate-600 transition-colors cursor-pointer">
+              <ChevronRight className="w-4 h-4" />
+            </button>
           </div>
         </div>
       </div>
 
-      <div className="flex flex-col lg:flex-row gap-4">
+      <div className="flex flex-col lg:flex-row gap-6 mt-6">
         {/* Main Calendar Grid */}
-        <div className="flex-1 bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden flex flex-col">
+        <div className="flex-1 bg-white border border-slate-200 rounded-2xl overflow-hidden flex flex-col shadow-2xs">
           {/* Days Header */}
-          <div className="grid grid-cols-7 border-b border-gray-200 bg-gray-50">
+          <div className="grid grid-cols-7 border-b border-slate-200 bg-slate-50/80">
             {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(day => (
-              <div key={day} className="py-2 text-center text-xs font-semibold text-gray-600 border-r border-gray-200 last:border-0">
+              <div key={day} className="py-2.5 text-center text-xs font-semibold text-slate-500 border-r border-slate-200 last:border-0">
                 {day}
               </div>
             ))}
@@ -101,110 +110,124 @@ export default function TimetableMonthView({ slots, userName }: { slots: Timetab
           <div className="grid grid-cols-7 flex-1 auto-rows-fr">
             {calendarCells.map((date, index) => {
               const dayName = getDayName(index);
-              // Find slots for this day of week that match active filters
-              const daySlots = slots.filter(s => s.dayOfWeek.toUpperCase() === dayName && activeFilters.includes(s.subject?.name || ''));
+              const daySlots = slots.filter(s => s.dayOfWeek.toUpperCase() === dayName && (activeFilters.length === 0 || activeFilters.includes(s.subject?.name || '')));
               const isToday = date === new Date().getDate() && month === new Date().getMonth() && year === new Date().getFullYear();
 
               return (
-                <div key={index} className={`min-h-[100px] border-b border-r border-gray-100 p-1 flex flex-col ${isToday ? 'bg-blue-50/30' : ''}`}>
+                <div key={index} className={`min-h-[110px] border-b border-r border-slate-100 p-2 flex flex-col transition-colors ${isToday ? 'bg-indigo-50/20' : 'hover:bg-slate-50/40'}`}>
                   {date && (
-                    <div className="flex justify-between items-start mb-1 px-1">
-                      <span className={`text-xs font-semibold ${isToday ? 'bg-blue-600 text-white w-5 h-5 rounded-full flex items-center justify-center' : 'text-gray-700'}`}>
+                    <div className="flex justify-between items-start mb-1.5">
+                      <span className={`text-xs font-medium ${isToday ? 'bg-slate-900 text-white w-5 h-5 rounded-md flex items-center justify-center font-bold text-[11px]' : 'text-slate-600'}`}>
                         {date}
                       </span>
                     </div>
                   )}
                   
                   {date && (
-                    <div className="flex-1 space-y-1 overflow-y-auto">
+                    <div className="flex-1 space-y-1.5 overflow-y-auto">
                       {daySlots.map((slot, sIdx) => {
-                        const colorClass = blockColors[sIdx % blockColors.length];
+                        const styleClass = slotBadgeStyles[sIdx % slotBadgeStyles.length];
+                        const isSelected = selectedSlot?.id === slot.id;
                         return (
                           <div 
                             key={slot.id} 
                             onClick={() => setSelectedSlot(slot)}
-                            className={`${colorClass} p-1.5 rounded-md text-[10px] leading-tight cursor-pointer hover:opacity-80 transition-opacity truncate`}
+                            className={`${styleClass} p-1.5 rounded-lg text-[10px] leading-tight cursor-pointer border transition-all truncate ${isSelected ? 'ring-2 ring-indigo-500/30' : ''}`}
                           >
-                            <div className="font-semibold">{slot.startTime}</div>
-                            <div className="opacity-90">{slot.subject?.code || 'PRACTICAL'}</div>
+                            <div className="font-bold flex items-center justify-between">
+                              <span>{slot.startTime}</span>
+                              <span className="font-mono text-[9px] opacity-80">{slot.roomNo}</span>
+                            </div>
+                            <div className="font-medium truncate mt-0.5">{slot.subject?.code || slot.subject?.name || 'Practical'}</div>
                           </div>
                         );
                       })}
                     </div>
                   )}
                 </div>
-              )
+              );
             })}
           </div>
         </div>
 
-        {/* Right Sidebar */}
+        {/* Right Details Sidebar */}
         <div className="w-full lg:w-80 flex flex-col gap-4">
           
           {/* Selected Slot Panel */}
-          <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm flex flex-col min-h-[120px]">
-            <h3 className="font-bold text-gray-800 text-sm mb-3">Selected Slot</h3>
+          <div className="bg-slate-50/70 border border-slate-200/90 rounded-2xl p-5 shadow-2xs flex flex-col min-h-[140px]">
+            <h3 className="font-bold text-slate-900 text-xs uppercase tracking-wider flex items-center gap-1.5 mb-3">
+              <Clock className="w-3.5 h-3.5 text-indigo-600" /> Slot Details
+            </h3>
             {!selectedSlot ? (
-              <div className="bg-gray-100 rounded-lg p-4 text-center text-xs text-gray-500 flex-1 flex items-center justify-center">
-                No session selected. Click a session to see details here.
+              <div className="bg-white border border-slate-200 rounded-xl p-6 text-center text-xs text-slate-400 flex-1 flex flex-col items-center justify-center">
+                <Calendar className="w-6 h-6 text-slate-300 mb-2" />
+                Select any scheduled lab slot from the calendar to inspect allocation details.
               </div>
             ) : (
-              <div className="bg-blue-50 border border-blue-100 rounded-lg p-3 text-xs flex-1">
-                <div className="font-bold text-blue-800 mb-1">{selectedSlot.subject?.name}</div>
-                <div className="text-gray-600 mb-2">Code: {selectedSlot.subject?.code || 'N/A'}</div>
-                <div className="flex justify-between text-gray-500 mb-1">
-                  <span>Day:</span> <span className="font-semibold text-gray-800">{selectedSlot.dayOfWeek}</span>
+              <div className="bg-white border border-indigo-200/80 rounded-xl p-4 text-xs space-y-2.5 shadow-2xs">
+                <div>
+                  <div className="font-bold text-slate-900 text-sm">{selectedSlot.subject?.name}</div>
+                  <div className="text-[11px] font-mono text-indigo-600 font-semibold">{selectedSlot.subject?.code}</div>
                 </div>
-                <div className="flex justify-between text-gray-500 mb-1">
-                  <span>Time:</span> <span className="font-semibold text-gray-800">{selectedSlot.startTime} - {selectedSlot.endTime}</span>
-                </div>
-                <div className="flex justify-between text-gray-500 mb-1">
-                  <span>Faculty:</span> <span className="font-semibold text-gray-800">{selectedSlot.faculty?.name}</span>
-                </div>
-                <div className="flex justify-between text-gray-500">
-                  <span>Room:</span> <span className="font-semibold text-gray-800">{selectedSlot.roomNo}</span>
+
+                <div className="pt-2 border-t border-slate-100 space-y-1.5 text-[11px]">
+                  <div className="flex justify-between text-slate-500">
+                    <span>Day:</span> <span className="font-semibold text-slate-800">{selectedSlot.dayOfWeek}</span>
+                  </div>
+                  <div className="flex justify-between text-slate-500">
+                    <span>Time Window:</span> <span className="font-semibold text-slate-800">{selectedSlot.startTime} – {selectedSlot.endTime}</span>
+                  </div>
+                  <div className="flex justify-between text-slate-500">
+                    <span>Lab Room:</span> <span className="font-semibold text-slate-800">{selectedSlot.roomNo}</span>
+                  </div>
+                  {selectedSlot.faculty?.name && (
+                    <div className="flex justify-between text-slate-500">
+                      <span>Faculty:</span> <span className="font-semibold text-slate-800">{selectedSlot.faculty.name}</span>
+                    </div>
+                  )}
                 </div>
               </div>
             )}
           </div>
 
           {/* Course List Filters */}
-          <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm flex-1">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="font-bold text-gray-800 text-sm">Course List</h3>
-              <div className="text-xs font-semibold text-blue-600 flex gap-2">
-                <button className="hover:underline">Add New Session</button>
-                <button className="hover:underline" onClick={() => setActiveFilters(uniqueSubjects as string[])}>Reset</button>
-              </div>
+          <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs flex-1">
+            <div className="flex items-center justify-between mb-3.5">
+              <h3 className="font-bold text-slate-900 text-xs uppercase tracking-wider">Courses</h3>
+              <button 
+                className="text-[11px] font-semibold text-indigo-600 hover:text-indigo-700 cursor-pointer"
+                onClick={() => setActiveFilters(uniqueSubjects as string[])}
+              >
+                Reset Filter
+              </button>
             </div>
 
-            <div className="space-y-3">
-              {uniqueSubjects.length === 0 && <div className="text-xs text-gray-500">No courses allocated.</div>}
-              {uniqueSubjects.map((subj, idx) => {
-                const isActive = activeFilters.includes(subj as string);
-                return (
-                  <div key={idx} className="flex items-start gap-3">
-                    <button 
+            <div className="space-y-2 max-h-60 overflow-y-auto">
+              {uniqueSubjects.length === 0 ? (
+                <div className="text-xs text-slate-400 py-3">No courses allocated yet.</div>
+              ) : (
+                uniqueSubjects.map((subj, idx) => {
+                  const isActive = activeFilters.includes(subj as string);
+                  return (
+                    <div 
+                      key={idx} 
                       onClick={() => toggleFilter(subj as string)}
-                      className={`mt-0.5 w-4 h-4 rounded border flex items-center justify-center transition-colors ${isActive ? 'bg-blue-500 border-blue-500' : 'bg-white border-gray-300'}`}
+                      className={`flex items-center gap-3 p-2 rounded-xl border text-xs cursor-pointer transition-all ${
+                        isActive 
+                          ? 'bg-slate-50 border-slate-300 text-slate-900' 
+                          : 'border-slate-100 text-slate-400 hover:border-slate-200'
+                      }`}
                     >
-                      {isActive && <Check className="w-3 h-3 text-white" />}
-                    </button>
-                    <div className="flex-1 cursor-pointer" onClick={() => toggleFilter(subj as string)}>
-                      <div className="text-xs font-medium text-gray-800 leading-tight mb-0.5">{subj}</div>
-                      <div className="text-[10px] text-gray-500 font-mono tracking-wider">CODE-{idx+1}01</div>
+                      <div className={`w-4 h-4 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
+                        isActive ? 'bg-indigo-600 border-indigo-600 text-white' : 'border-slate-300 bg-white'
+                      }`}>
+                        {isActive && <Check className="w-3 h-3 stroke-[3]" />}
+                      </div>
+                      <span className="truncate font-medium flex-1">{subj}</span>
                     </div>
-                    <div className="text-[10px] font-bold text-gray-500 flex items-center gap-2">
-                      PRACTICE <span className="text-blue-500 hover:underline cursor-pointer">View</span>
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-            
-            <div className="mt-6 p-2 bg-yellow-50 text-yellow-800 text-xs rounded-lg flex items-center gap-2">
-              <div className="w-2 h-2 rounded-full bg-yellow-500"></div>
-              In Process Session (0)
+                  );
+                })
+              )}
             </div>
           </div>
         </div>

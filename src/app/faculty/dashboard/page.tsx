@@ -18,7 +18,8 @@ import {
   Users,
   Building2,
   CheckCheck,
-  UserCheck, Download,
+  UserCheck,
+  Download,
   Shield,
   Layers,
   StopCircle,
@@ -29,8 +30,6 @@ import {
 } from 'lucide-react';
 
 export default function FacultyDashboard() { 
-
-    
   const facultyTabs = [
     { id: 'overview', label: 'Overview', icon: Building2 },
     { id: 'experiments', label: 'Course Experiments', icon: FileCode },
@@ -107,7 +106,6 @@ export default function FacultyDashboard() {
         setUser(data.user);
         if (data.user) loadFacultyData(data.user.id);
       });
-
   }, []);
 
   const loadFacultyData = (facultyId: string) => {
@@ -401,18 +399,6 @@ export default function FacultyDashboard() {
     if (user) loadFacultyData(user.id);
   };
 
-  const handleToggleLeaderboard = async (sessionId: string, currentStatus: boolean) => {
-    await fetch('/api/faculty/sessions', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        sessionId,
-        isLeaderboardPublished: !currentStatus,
-      }),
-    });
-    if (user) loadFacultyData(user.id);
-  };
-
   const handleCheckPlagiarism = async (sessionId: string) => {
     setScanningPlagiarism(true);
     const res = await fetch('/api/faculty/plagiarism', {
@@ -427,13 +413,10 @@ export default function FacultyDashboard() {
   };
 
   if (!user) {
-
-  return (
-      <div className="min-h-screen bg-gray-50 text-gray-500 flex flex-col items-center justify-center gap-4 text-sm font-medium">
-        <div className="flex items-center gap-3">
-          <div className="w-5 h-5 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin"></div>
-          <span>Loading Faculty Workspace...</span>
-        </div>
+    return (
+      <div className="min-h-screen bg-slate-50 text-slate-500 flex flex-col items-center justify-center gap-3 text-xs font-medium">
+        <div className="w-5 h-5 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin" />
+        <span>Loading Faculty Workspace...</span>
       </div>
     );
   }
@@ -449,34 +432,38 @@ export default function FacultyDashboard() {
     >
       <div className="space-y-8">
         {/* Professional Faculty Header */}
-        <div className="bg-white border border-gray-200 rounded-2xl p-6 sm:p-8 shadow-xl">
+        <div className="bg-white border border-slate-200/90 rounded-3xl p-6 sm:p-8 shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="space-y-2">
-              <div className="inline-flex items-center gap-2 px-3 py-1 bg-emerald-500/10 border border-emerald-500/20 rounded-lg text-emerald-400 text-xs font-semibold uppercase tracking-wider">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 border border-emerald-200/80 rounded-full text-emerald-700 text-xs font-semibold">
                 <UserCheck className="w-3.5 h-3.5" /> Faculty Portal & Laboratory Management
               </div>
-              <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight">
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
                 {user.name}
               </h1>
-              <p className="text-gray-500 text-xs sm:text-sm">
-                Employee ID: <span className="text-gray-800 font-mono font-semibold">{user.employeeId || 'FAC-101'}</span> | Department: <span className="text-gray-800 font-semibold">{user.department?.name || 'Computer Science & Engineering'}</span>
-              </p>
+              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 pt-0.5">
+                <span className="px-2.5 py-1 rounded-lg bg-slate-100 font-mono text-slate-700 font-semibold">
+                  ID: {user.employeeId || 'FAC-101'}
+                </span>
+                <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-medium">
+                  {user.department?.name || 'Computer Science & Engineering'}
+                </span>
+              </div>
             </div>
 
             {/* Header Action Buttons */}
-            <div className="flex flex-wrap gap-3">
+            <div className="flex flex-wrap gap-2.5">
               <button
                 onClick={() => {
                   setExpNo(String(experiments.length + 1));
                   setShowExpModal(true);
                 }}
-                className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-gray-900 rounded-xl text-xs font-semibold transition-all shadow-md flex items-center gap-2 cursor-pointer"
+                className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold transition-all shadow-xs flex items-center gap-2 cursor-pointer"
               >
                 <Plus className="w-4 h-4" /> Add Experiment
               </button>
               <button
                 onClick={() => {
-                  // Default to today and current hour
                   const now = new Date();
                   now.setMinutes(0, 0, 0);
                   const end = new Date(now.getTime() + 2 * 3600 * 1000);
@@ -485,56 +472,60 @@ export default function FacultyDashboard() {
                   setSessEnd(toLocalISO(end));
                   setShowSessionModal(true);
                 }}
-                className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-gray-900 rounded-xl text-xs font-semibold transition-all shadow-md flex items-center gap-2 cursor-pointer"
+                className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold transition-all shadow-xs flex items-center gap-2 cursor-pointer"
               >
-                <Calendar className="w-4 h-4" /> Schedule Lab Session
+                <Calendar className="w-4 h-4" /> Schedule Lab
               </button>
               <button
                 onClick={() => setShowAssignModal(true)}
-                className="px-4 py-2 bg-gray-100 hover:bg-slate-700 text-gray-800 border border-gray-200 rounded-xl text-xs font-semibold transition-all flex items-center gap-2 cursor-pointer"
+                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 rounded-xl text-xs font-semibold transition-all flex items-center gap-2 cursor-pointer"
               >
-                <FileText className="w-4 h-4 text-emerald-400" /> Create Assignment
+                <FileText className="w-4 h-4 text-emerald-600" /> Create Assignment
               </button>
             </div>
           </div>
-          </div>
-          {/* TAB 1: OVERVIEW */}
+        </div>
+
+        {/* TAB 1: OVERVIEW */}
         {activeTab === 'overview' && (
           <div className="space-y-6">
-            <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
-              <BookOpen className="w-5 h-5 text-emerald-400" /> Assigned Courses & Allocated Batches
-            </h2>
+            <div>
+              <h2 className="text-lg font-bold tracking-tight text-slate-900 flex items-center gap-2">
+                <BookOpen className="w-5 h-5 text-indigo-600" /> Assigned Courses & Allocated Batches
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">Courses currently assigned under your teaching syllabus.</p>
+            </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               {subjects.map((subj) => (
-                <div key={subj.id} className="bg-white border border-gray-200 rounded-2xl p-6 space-y-4 shadow-md">
-                  <div className="flex items-center justify-between border-b border-gray-200 pb-3">
-                    <span className="px-2.5 py-1 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-mono font-bold rounded-md">
+                <div key={subj.id} className="bg-white border border-slate-200/90 rounded-2xl p-6 space-y-4 shadow-2xs hover:shadow-md transition-all">
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                    <span className="px-2.5 py-1 bg-slate-100 border border-slate-200 text-slate-800 text-xs font-mono font-bold rounded-lg">
                       {subj.code}
                     </span>
-                    <span className="text-xs text-gray-500">{subj.department?.code}</span>
+                    <span className="text-xs text-slate-500 font-medium">{subj.department?.code}</span>
                   </div>
-                  <h3 className="text-base font-bold text-gray-900">{subj.name}</h3>
+                  <h3 className="text-base font-bold text-slate-900">{subj.name}</h3>
 
                   <div className="space-y-2 pt-1">
-                    <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider block">Allocated Batches:</span>
+                    <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">Allocated Batches:</span>
                     <div className="flex flex-wrap gap-2">
                       {(subj.facultyAllocations || []).map((fa: any) => (
-                        <span key={fa.id} className="px-3 py-1 bg-gray-100 border border-gray-200 text-gray-800 text-xs font-medium rounded-md">
+                        <span key={fa.id} className="px-3 py-1 bg-slate-50 border border-slate-200 text-slate-700 text-xs font-medium rounded-lg">
                           {fa.batch?.name} ({fa.batch?.division?.name || 'Div D'})
                         </span>
                       ))}
                     </div>
                   </div>
 
-                  <div className="pt-3 border-t border-gray-200 flex items-center justify-between">
+                  <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
                     <button
                       onClick={() => {
                         setSelectedSubjectId(subj.id);
                         fetchExperiments(subj.id);
                         setActiveTab('experiments');
                       }}
-                      className="text-xs font-semibold text-emerald-400 hover:text-emerald-300 transition-colors flex items-center gap-1 cursor-pointer"
+                      className="text-xs font-semibold text-indigo-600 hover:text-indigo-700 transition-colors flex items-center gap-1 cursor-pointer"
                     >
                       Manage Experiments ({subj.experiments?.length || 0}) →
                     </button>
@@ -550,10 +541,10 @@ export default function FacultyDashboard() {
           <div className="space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
-                  <FileCode className="w-5 h-5 text-emerald-400" /> Syllabus Experiments for {currentSubject?.name} ({currentSubject?.code})
+                <h2 className="text-lg font-bold tracking-tight text-slate-900 flex items-center gap-2">
+                  <FileCode className="w-5 h-5 text-indigo-600" /> Syllabus Experiments: {currentSubject?.name} ({currentSubject?.code})
                 </h2>
-                <p className="text-xs text-gray-500">Add experiments and configure problem statements.</p>
+                <p className="text-xs text-slate-500 mt-0.5">Author problem statements, upload test harnesses, and configure difficulty levels.</p>
               </div>
 
               <div className="flex items-center gap-3">
@@ -563,7 +554,7 @@ export default function FacultyDashboard() {
                     setSelectedSubjectId(e.target.value);
                     fetchExperiments(e.target.value);
                   }}
-                  className="px-3 py-2 bg-white border border-gray-200 rounded-xl text-xs text-gray-900 font-medium"
+                  className="px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-900 font-medium shadow-2xs focus:ring-2 focus:ring-indigo-500/20"
                 >
                   {subjects.map((s) => (
                     <option key={s.id} value={s.id}>
@@ -577,7 +568,7 @@ export default function FacultyDashboard() {
                     setExpNo(String(experiments.length + 1));
                     setShowExpModal(true);
                   }}
-                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-gray-900 rounded-xl text-xs font-semibold shadow-md flex items-center gap-1.5 cursor-pointer"
+                  className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold shadow-xs flex items-center gap-1.5 cursor-pointer"
                 >
                   <Plus className="w-4 h-4" /> Add Experiment
                 </button>
@@ -586,75 +577,74 @@ export default function FacultyDashboard() {
 
             <div className="space-y-4">
               {experiments.length === 0 ? (
-                <div className="p-12 text-center bg-white border border-gray-200 rounded-2xl text-gray-500 text-xs">
+                <div className="p-12 text-center bg-white border border-slate-200/90 rounded-2xl text-slate-400 text-xs">
                   No experiments created yet for this course. Click "Add Experiment" to create one.
                 </div>
               ) : (
                 experiments.map((exp) => (
-                  <div key={exp.id} className="bg-white border border-gray-200 rounded-2xl p-6 space-y-4 shadow-md">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-gray-200 pb-3 gap-2">
+                  <div key={exp.id} className="bg-white border border-slate-200/90 rounded-2xl p-6 space-y-4 shadow-2xs hover:shadow-md transition-all">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-100 pb-3 gap-2">
                       <div className="flex items-center gap-3">
-                        <span className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 font-bold text-xs font-mono">
+                        <span className="w-8 h-8 rounded-lg bg-indigo-50 border border-indigo-200/80 flex items-center justify-center text-indigo-700 font-bold text-xs font-mono">
                           #{exp.experimentNo}
                         </span>
-                        <h3 className="text-base font-bold text-gray-900">{exp.title}</h3>
+                        <h3 className="text-base font-bold text-slate-900">{exp.title}</h3>
                       </div>
                       <div className="flex items-center gap-2">
                         <button
                           onClick={() => openEditExperiment(exp)}
-                          className="p-1.5 text-gray-400 hover:text-blue-600 bg-gray-50 border border-gray-200 rounded-lg shadow-sm"
+                          className="p-2 text-slate-400 hover:text-indigo-600 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl transition-colors cursor-pointer"
                           title="Edit Experiment"
                         >
                           <Edit className="w-3.5 h-3.5" />
                         </button>
                         <button
                           onClick={() => handleDeleteExperiment(exp.id)}
-                          className="p-1.5 text-gray-400 hover:text-red-600 bg-gray-50 border border-gray-200 rounded-lg shadow-sm"
+                          className="p-2 text-slate-400 hover:text-rose-600 bg-slate-50 hover:bg-rose-50 border border-slate-200 rounded-xl transition-colors cursor-pointer"
                           title="Delete Experiment"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
                         <button
                           onClick={() => openQuestionImportModal(exp.id, exp.title)}
-                          className="px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer ml-1"
-                          title="Import Questions via Excel or CSV"
+                          className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer ml-1"
                         >
-                          <FileSpreadsheet className="w-3.5 h-3.5" /> Import (.xlsx/.csv)
+                          <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" /> Import (.xlsx/.csv)
                         </button>
                         <button
                           onClick={() => openCreateQuestion(exp.id)}
-                          className="px-3 py-1.5 bg-gray-100 hover:bg-slate-700 text-emerald-400 border border-gray-200 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer ml-1"
+                          className="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/80 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer ml-1"
                         >
                           <Plus className="w-3.5 h-3.5" /> Add Question
                         </button>
                       </div>
                     </div>
 
-                    <p className="text-xs text-gray-700 leading-relaxed">{exp.description}</p>
+                    <p className="text-xs text-slate-600 leading-relaxed">{exp.description}</p>
 
                     {/* Question Sub-items */}
                     <div className="space-y-2 pt-2">
                       {(exp.questions || []).map((q: any) => (
-                        <div key={q.id} className="p-3 bg-gray-50 border border-gray-200 rounded-xl flex items-center justify-between text-xs">
+                        <div key={q.id} className="p-3 bg-slate-50/70 border border-slate-200/80 rounded-xl flex items-center justify-between text-xs">
                           <div>
-                            <div className="font-semibold text-gray-800">{q.title}</div>
-                            <div className="text-[11px] text-gray-500">{q.description}</div>
+                            <div className="font-semibold text-slate-900">{q.title}</div>
+                            <div className="text-[11px] text-slate-500">{q.description}</div>
                           </div>
                           <div className="flex items-center gap-3">
-                            <span className="px-2 py-0.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[10px] font-semibold rounded">
-                              {q.difficulty} | {q.marks} Marks
+                            <span className="px-2.5 py-0.5 bg-white border border-slate-200 text-slate-700 text-[10px] font-semibold rounded-md font-mono">
+                              {q.difficulty} • {q.marks} Marks
                             </span>
                             <div className="flex items-center gap-1">
                               <button
                                 onClick={() => openEditQuestion(exp.id, q)}
-                                className="p-1 text-gray-400 hover:text-blue-600 bg-white border border-gray-200 rounded shadow-sm"
+                                className="p-1.5 text-slate-400 hover:text-indigo-600 bg-white border border-slate-200 rounded-lg cursor-pointer"
                                 title="Edit Question"
                               >
                                 <Edit className="w-3 h-3" />
                               </button>
                               <button
                                 onClick={() => handleDeleteQuestion(q.id)}
-                                className="p-1 text-gray-400 hover:text-red-600 bg-white border border-gray-200 rounded shadow-sm"
+                                className="p-1.5 text-slate-400 hover:text-rose-600 bg-white border border-slate-200 rounded-lg cursor-pointer"
                                 title="Delete Question"
                               >
                                 <Trash2 className="w-3 h-3" />
@@ -676,10 +666,10 @@ export default function FacultyDashboard() {
           <div className="space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
-                  <Clock className="w-5 h-5 text-emerald-400" /> Scheduled & Active Practical Lab Sessions
+                <h2 className="text-lg font-bold tracking-tight text-slate-900 flex items-center gap-2">
+                  <Clock className="w-5 h-5 text-indigo-600" /> Scheduled & Active Practical Lab Sessions
                 </h2>
-                <p className="text-xs text-gray-500">Monitor active lab sessions, launch live practicals, and control leaderboard visibility.</p>
+                <p className="text-xs text-slate-500 mt-0.5">Control live sessions, launch assessments, and conduct plagiarism audits.</p>
               </div>
 
               <button
@@ -692,77 +682,77 @@ export default function FacultyDashboard() {
                   setSessEnd(toLocalISO(end));
                   setShowSessionModal(true);
                 }}
-                className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-gray-900 rounded-xl text-xs font-semibold shadow-md flex items-center gap-2 cursor-pointer"
+                className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold shadow-xs flex items-center gap-2 cursor-pointer"
               >
                 <Plus className="w-4 h-4" /> Schedule New Lab
               </button>
             </div>
 
-            <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-md">
-              <table className="w-full text-left text-xs text-gray-700">
-                <thead className="bg-gray-50 text-gray-500 font-semibold uppercase tracking-wider">
+            <div className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-2xs">
+              <table className="w-full text-left text-xs text-slate-700">
+                <thead className="bg-slate-50/80 border-b border-slate-200 text-slate-500 font-semibold uppercase tracking-wider text-[11px]">
                   <tr>
-                    <th className="py-3.5 px-4">Subject</th>
-                    <th className="py-3.5 px-4">Experiment</th>
-                    <th className="py-3.5 px-4">Allocated Batch</th>
-                    <th className="py-3.5 px-4">Date & Time Range</th>
-                    <th className="py-3.5 px-4">Status</th>
-                    <th className="py-3.5 px-4 text-right">Actions</th>
+                    <th className="py-3.5 px-5">Subject</th>
+                    <th className="py-3.5 px-5">Experiment</th>
+                    <th className="py-3.5 px-5">Allocated Batch</th>
+                    <th className="py-3.5 px-5">Time Window</th>
+                    <th className="py-3.5 px-5">Status</th>
+                    <th className="py-3.5 px-5 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800">
+                <tbody className="divide-y divide-slate-100">
                   {sessions.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="py-8 text-center text-gray-500 italic">
+                      <td colSpan={6} className="py-10 text-center text-slate-400 italic">
                         No lab sessions scheduled yet. Click "Schedule New Lab" to create one.
                       </td>
                     </tr>
                   ) : (
                     sessions.map((sess) => (
-                      <tr key={sess.id} className="hover:bg-gray-100/40 transition-colors">
-                        <td className="py-3.5 px-4 font-semibold text-gray-900">{sess.subject?.name}</td>
-                        <td className="py-3.5 px-4 text-gray-800">{sess.experiment?.title || 'Experiment'}</td>
-                        <td className="py-3.5 px-4">
-                          <span className="px-2 py-0.5 bg-gray-100 border border-gray-200 rounded text-gray-700 font-medium">
+                      <tr key={sess.id} className="hover:bg-slate-50/70 transition-colors">
+                        <td className="py-3.5 px-5 font-semibold text-slate-900">{sess.subject?.name}</td>
+                        <td className="py-3.5 px-5 text-slate-800">{sess.experiment?.title || 'Experiment'}</td>
+                        <td className="py-3.5 px-5">
+                          <span className="px-2.5 py-0.5 bg-slate-100 border border-slate-200 rounded-lg text-slate-700 font-medium">
                             {sess.batch?.name || 'Batch 1'}
                           </span>
                         </td>
-                        <td className="py-3.5 px-4 text-gray-500 font-mono text-[11px]">
-                          {new Date(sess.startTime).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })} - {new Date(sess.endTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        <td className="py-3.5 px-5 text-slate-500 font-mono text-[11px]">
+                          {new Date(sess.startTime).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                         </td>
-                        <td className="py-3.5 px-4">
+                        <td className="py-3.5 px-5">
                           <span
-                            className={`px-2.5 py-1 rounded text-[10px] font-bold ${
+                            className={`px-2.5 py-1 rounded-full text-[10px] font-bold border ${
                               sess.status === 'ACTIVE'
-                                ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                                 : sess.status === 'COMPLETED'
-                                ? 'bg-gray-100 text-gray-500 border border-gray-200'
-                                : 'bg-blue-500/20 text-blue-400 border border-blue-500/40'
+                                ? 'bg-slate-100 text-slate-600 border-slate-200'
+                                : 'bg-indigo-50 text-indigo-700 border-indigo-200'
                             }`}
                           >
                             {sess.status}
                           </span>
                         </td>
-                        <td className="py-3.5 px-4 text-right">
+                        <td className="py-3.5 px-5 text-right">
                           <div className="flex items-center justify-end gap-2">
                             {sess.status !== 'ACTIVE' ? (
                               <button
                                 onClick={() => handleStartLabSession(sess.id)}
-                                className="px-3 py-1 bg-emerald-600 hover:bg-emerald-500 text-gray-900 font-semibold rounded-lg text-xs transition-all shadow-sm cursor-pointer flex items-center gap-1"
+                                className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-xl text-xs transition-all shadow-xs cursor-pointer flex items-center gap-1"
                               >
                                 <Play className="w-3 h-3 fill-current" /> Start Lab
                               </button>
                             ) : (
                               <button
                                 onClick={() => handleCloseLabSession(sess.id)}
-                                className="px-3 py-1 bg-gray-100 hover:bg-slate-700 text-gray-700 border border-gray-200 font-semibold rounded-lg text-xs transition-all cursor-pointer flex items-center gap-1"
+                                className="px-3.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold rounded-xl text-xs transition-all cursor-pointer flex items-center gap-1"
                               >
-                                <StopCircle className="w-3 h-3 text-red-700" /> End Lab
+                                <StopCircle className="w-3.5 h-3.5 text-rose-700" /> End Lab
                               </button>
                             )}
                             <button
                               onClick={() => handleCheckPlagiarism(sess.id)}
-                              className="px-2.5 py-1 bg-gray-100 hover:bg-slate-700 text-gray-700 border border-gray-200 rounded-lg text-xs font-medium cursor-pointer"
+                              className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 rounded-xl text-xs font-medium cursor-pointer"
                             >
                               Plagiarism
                             </button>
@@ -782,68 +772,70 @@ export default function FacultyDashboard() {
           <div className="space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
-                  <FileText className="w-5 h-5 text-emerald-400" /> Course Assignments & Submissions
+                <h2 className="text-lg font-bold tracking-tight text-slate-900 flex items-center gap-2">
+                  <FileText className="w-5 h-5 text-indigo-600" /> Course Assignments & Submissions
                 </h2>
-                <p className="text-xs text-gray-500">Create written homework, case studies, and track student submissions.</p>
+                <p className="text-xs text-slate-500 mt-0.5">Post write-ups, homework, and evaluate student work.</p>
               </div>
               <button
                 onClick={() => setShowAssignModal(true)}
-                className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-gray-900 rounded-xl text-xs font-semibold shadow-md flex items-center gap-1.5 cursor-pointer"
+                className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold shadow-xs flex items-center gap-1.5 cursor-pointer"
               >
                 <Plus className="w-4 h-4" /> Create Assignment
               </button>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               {assignments.length === 0 ? (
-                <div className="col-span-2 p-12 text-center bg-white border border-gray-200 rounded-2xl text-gray-500 text-xs">
+                <div className="col-span-2 p-12 text-center bg-white border border-slate-200/90 rounded-2xl text-slate-400 text-xs">
                   No assignments created yet. Click "Create Assignment" to post one.
                 </div>
               ) : (
                 assignments.map((asg) => (
-                  <div key={asg.id} className="col-span-2 bg-white border border-gray-200 rounded-2xl p-6 space-y-4 shadow-md">
-                    <div className="flex items-center justify-between border-b border-gray-200 pb-3">
+                  <div key={asg.id} className="col-span-2 bg-white border border-slate-200/90 rounded-2xl p-6 space-y-4 shadow-2xs hover:shadow-md transition-all">
+                    <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                       <div>
-                        <h3 className="text-lg font-bold text-gray-900">{asg.title}</h3>
-                        <div className="text-[11px] text-gray-500 mt-1">
-                          Course: <strong className="text-gray-800">{asg.subject?.name}</strong> | 
+                        <h3 className="text-base font-bold text-slate-900">{asg.title}</h3>
+                        <div className="text-[11px] text-slate-500 mt-0.5">
+                          Course: <strong className="text-slate-800">{asg.subject?.name}</strong> • 
                           Deadline: {new Date(asg.deadline).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                         </div>
                       </div>
-                      <span className="px-2.5 py-1 bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 text-xs font-semibold rounded-md">
+                      <span className="px-2.5 py-1 bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold rounded-full font-mono">
                         Max Marks: {asg.maxMarks}
                       </span>
                     </div>
-                    <p className="text-sm text-gray-700 bg-gray-50 p-3 rounded-xl border border-gray-100">{asg.description}</p>
+                    <p className="text-xs text-slate-600 bg-slate-50 p-3.5 rounded-xl border border-slate-200/80">{asg.description}</p>
                     
                     <div className="pt-2">
-                      <h4 className="text-xs font-bold text-gray-900 uppercase tracking-wider mb-3">Student Submissions ({asg.submissions?.length || 0})</h4>
+                      <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider mb-3">
+                        Student Submissions ({asg.submissions?.length || 0})
+                      </h4>
                       {asg.submissions && asg.submissions.length > 0 ? (
-                        <div className="space-y-2 max-h-60 overflow-y-auto pr-2">
+                        <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
                           {asg.submissions.map((sub: any) => (
-                            <div key={sub.id} className="flex items-center justify-between p-3 border border-gray-200 rounded-lg bg-gray-50 hover:bg-gray-100 transition-colors">
+                            <div key={sub.id} className="flex items-center justify-between p-3 border border-slate-200 rounded-xl bg-slate-50/70 hover:bg-slate-100/70 transition-colors">
                               <div className="flex flex-col">
-                                <span className="text-sm font-bold text-gray-900">{sub.student?.name} <span className="text-xs text-gray-500 font-normal">({sub.student?.rollNo || sub.student?.email})</span></span>
-                                <span className="text-[10px] text-gray-500">Submitted: {new Date(sub.submittedAt).toLocaleString()} {sub.isLate && <span className="text-red-500 font-bold ml-1">LATE</span>}</span>
+                                <span className="text-xs font-bold text-slate-900">{sub.student?.name} <span className="text-[11px] text-slate-500 font-normal">({sub.student?.rollNo || sub.student?.email})</span></span>
+                                <span className="text-[10px] text-slate-400">Submitted: {new Date(sub.submittedAt).toLocaleString()} {sub.isLate && <span className="text-rose-500 font-bold ml-1">LATE</span>}</span>
                               </div>
-                              <div className="flex items-center gap-3">
+                              <div className="flex items-center gap-2">
                                 {sub.textSolution && (
-                                  <button className="text-xs text-blue-600 hover:underline font-semibold" onClick={() => alert(sub.textSolution)}>View Notes</button>
+                                  <button className="text-xs text-indigo-600 hover:underline font-semibold" onClick={() => alert(sub.textSolution)}>View Notes</button>
                                 )}
                                 {sub.fileUrl ? (
-                                  <a href={sub.fileUrl} target="_blank" rel="noreferrer" className="px-3 py-1.5 bg-gray-200 hover:bg-gray-300 text-gray-800 text-xs font-semibold rounded-lg flex items-center gap-1 cursor-pointer">
-                                    <Download className="w-3.5 h-3.5" /> File
+                                  <a href={sub.fileUrl} target="_blank" rel="noreferrer" className="px-3 py-1.5 bg-white border border-slate-200 text-slate-700 text-xs font-semibold rounded-lg flex items-center gap-1 cursor-pointer shadow-2xs hover:bg-slate-50">
+                                    <Download className="w-3.5 h-3.5 text-indigo-600" /> File
                                   </a>
                                 ) : (
-                                  <span className="text-xs text-gray-400 italic">No file</span>
+                                  <span className="text-xs text-slate-400 italic">No file</span>
                                 )}
                               </div>
                             </div>
                           ))}
                         </div>
                       ) : (
-                        <div className="text-xs text-gray-500 italic p-4 bg-gray-50 border border-gray-200 rounded-xl text-center">No submissions received yet.</div>
+                        <div className="text-xs text-slate-400 italic p-4 bg-slate-50 border border-slate-200 rounded-xl text-center">No submissions received yet.</div>
                       )}
                     </div>
                   </div>
@@ -853,43 +845,43 @@ export default function FacultyDashboard() {
           </div>
         )}
 
-        {/* TAB 6: TIMETABLE */}
+        {/* TAB 5: TIMETABLE */}
         {activeTab === 'timetable' && (
           <div className="space-y-6">
-            <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2 mb-2">
-              <Calendar className="w-5 h-5 text-blue-700" /> Allocated Teaching Timetable Schedule
-            </h2>
             <TimetableMonthView slots={timetableSlots} userName={user?.name || 'Faculty'} />
           </div>
         )}
 
-        {/* TAB 5: PLAGIARISM */}
+        {/* TAB 6: PLAGIARISM */}
         {activeTab === 'plagiarism' && (
           <div className="space-y-6">
-            <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
-              <Search className="w-5 h-5 text-emerald-400" /> AST Code Plagiarism Scanner
-            </h2>
+            <div>
+              <h2 className="text-lg font-bold tracking-tight text-slate-900 flex items-center gap-2">
+                <Search className="w-5 h-5 text-indigo-600" /> AST Code Plagiarism Scanner
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">Abstract Syntax Tree (AST) token comparison and Jaccard similarity detection.</p>
+            </div>
 
             {scanningPlagiarism ? (
-              <div className="p-12 text-center bg-white border border-gray-200 rounded-2xl text-gray-500 text-xs">
+              <div className="p-12 text-center bg-white border border-slate-200/90 rounded-2xl text-slate-400 text-xs">
                 Scanning AST tokens for code similarity...
               </div>
             ) : plagiarismReport ? (
-              <div className="bg-white border border-gray-200 rounded-2xl p-6 space-y-4 shadow-sm">
-                <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+              <div className="bg-white border border-slate-200/90 rounded-2xl p-6 space-y-4 shadow-2xs">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                   <div>
-                    <h3 className="text-base font-bold text-gray-900">Code Similarity & Plagiarism Audit</h3>
-                    <p className="text-xs text-gray-500">
-                      Scanned {plagiarismReport.scannedSubmissionsCount || 0} student submissions using AST tokenization & Jaccard index.
+                    <h3 className="text-sm font-bold text-slate-900">Code Similarity & Plagiarism Audit</h3>
+                    <p className="text-xs text-slate-500">
+                      Scanned {plagiarismReport.scannedSubmissionsCount || 0} student submissions using AST tokenization.
                     </p>
                   </div>
-                  <span className="px-3 py-1 bg-blue-50 border border-blue-200 text-blue-700 text-xs font-semibold rounded-lg">
+                  <span className="px-3 py-1 bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-semibold rounded-full">
                     {((plagiarismReport.pairs || plagiarismReport.matches) || []).length} Pairs Analyzed
                   </span>
                 </div>
 
                 {((plagiarismReport.pairs || plagiarismReport.matches) || []).length === 0 ? (
-                  <div className="p-8 text-center text-gray-500 text-xs italic bg-gray-50 rounded-xl">
+                  <div className="p-8 text-center text-slate-400 text-xs italic bg-slate-50 rounded-xl">
                     {plagiarismReport.message || 'No suspicious code similarity matches found.'}
                   </div>
                 ) : (
@@ -902,29 +894,29 @@ export default function FacultyDashboard() {
                         <div
                           key={idx}
                           className={`p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-                            isHigh ? 'bg-red-50/60 border-red-200' : 'bg-gray-50 border-gray-200'
+                            isHigh ? 'bg-rose-50/60 border-rose-200' : 'bg-slate-50 border-slate-200'
                           }`}
                         >
                           <div className="space-y-1">
                             <div className="flex items-center gap-2">
-                              {isHigh && <span className="w-2 h-2 rounded-full bg-red-600 animate-ping"></span>}
-                              <span className="font-bold text-gray-900 text-xs">{studentA}</span>
-                              <span className="text-gray-400 text-xs font-normal">↔</span>
-                              <span className="font-bold text-gray-900 text-xs">{studentB}</span>
+                              {isHigh && <span className="w-2 h-2 rounded-full bg-rose-600 animate-ping" />}
+                              <span className="font-bold text-slate-900 text-xs">{studentA}</span>
+                              <span className="text-slate-400 text-xs font-normal">↔</span>
+                              <span className="font-bold text-slate-900 text-xs">{studentB}</span>
                             </div>
                             {m.questionTitle && (
-                              <div className="text-[11px] text-gray-500">
-                                Problem Statement: <strong className="text-gray-700">{m.questionTitle}</strong>
+                              <div className="text-[11px] text-slate-500">
+                                Problem Statement: <strong className="text-slate-700">{m.questionTitle}</strong>
                               </div>
                             )}
                           </div>
 
                           <div className="flex items-center gap-2">
                             <span
-                              className={`px-3 py-1 rounded-md font-bold text-xs ${
+                              className={`px-3 py-1 rounded-full font-bold text-xs ${
                                 isHigh
-                                  ? 'bg-red-100 text-red-800 border border-red-300'
-                                  : 'bg-amber-100 text-amber-800 border border-amber-300'
+                                  ? 'bg-rose-100 text-rose-800 border border-rose-200'
+                                  : 'bg-amber-100 text-amber-800 border border-amber-200'
                               }`}
                             >
                               {m.similarity}% Similarity
@@ -937,480 +929,471 @@ export default function FacultyDashboard() {
                 )}
               </div>
             ) : (
-              <div className="p-12 text-center bg-white border border-gray-200 rounded-2xl text-gray-500 text-xs">
+              <div className="p-12 text-center bg-white border border-slate-200/90 rounded-2xl text-slate-400 text-xs">
                 Select a lab session under "Practical Lab Sessions" to run the AST similarity scan.
               </div>
             )}
           </div>
         )}
 
-      {/* CREATE EXPERIMENT MODAL */}
-      {showExpModal && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white border border-gray-200 rounded-2xl p-6 max-w-md w-full space-y-4 shadow-2xl">
-            <h3 className="text-base font-bold text-gray-900 border-b border-gray-200 pb-3">
-              {editingExperiment ? 'Edit Course Experiment' : 'Add Course Experiment'}
-            </h3>
-            <form onSubmit={handleSaveExperiment} className="space-y-4 text-xs">
-              <div>
-                <label className="block text-gray-500 mb-1">Experiment Number</label>
-                <input
-                  type="number"
-                  required
-                  value={expNo}
-                  onChange={(e) => setExpNo(e.target.value)}
-                  className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-gray-900"
-                />
-              </div>
+        {/* CREATE / EDIT EXPERIMENT MODAL */}
+        {showExpModal && (
+          <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+            <div className="bg-white border border-slate-200/90 rounded-3xl p-6 sm:p-7 max-w-md w-full space-y-4 shadow-2xl">
+              <h3 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-3">
+                {editingExperiment ? 'Edit Course Experiment' : 'Add Course Experiment'}
+              </h3>
+              <form onSubmit={handleSaveExperiment} className="space-y-4 text-xs">
+                <div>
+                  <label className="block text-slate-500 mb-1 font-medium">Experiment Number</label>
+                  <input
+                    type="number"
+                    required
+                    value={expNo}
+                    onChange={(e) => setExpNo(e.target.value)}
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white focus:outline-none focus:border-indigo-600"
+                  />
+                </div>
 
-              <div>
-                <label className="block text-gray-500 mb-1">Experiment Title</label>
-                <input
-                  type="text"
-                  required
-                  value={expTitle}
-                  onChange={(e) => setExpTitle(e.target.value)}
-                  placeholder="e.g. Matrix Multiplication & Arrays"
-                  className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-gray-900"
-                />
-              </div>
+                <div>
+                  <label className="block text-slate-500 mb-1 font-medium">Experiment Title</label>
+                  <input
+                    type="text"
+                    required
+                    value={expTitle}
+                    onChange={(e) => setExpTitle(e.target.value)}
+                    placeholder="e.g. Matrix Multiplication & Arrays"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white focus:outline-none focus:border-indigo-600"
+                  />
+                </div>
 
-              <div>
-                <label className="block text-gray-500 mb-1">Description / Problem Statement</label>
-                <textarea
-                  rows={3}
-                  value={expDesc}
-                  onChange={(e) => setExpDesc(e.target.value)}
-                  placeholder="Write clear instructions for students..."
-                  className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-gray-900"
-                />
-              </div>
+                <div>
+                  <label className="block text-slate-500 mb-1 font-medium">Description / Problem Statement</label>
+                  <textarea
+                    rows={3}
+                    value={expDesc}
+                    onChange={(e) => setExpDesc(e.target.value)}
+                    placeholder="Write instructions for students..."
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white focus:outline-none focus:border-indigo-600"
+                  />
+                </div>
 
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-gray-200">
-                <button
-                  type="button"
-                  onClick={() => setShowExpModal(false)}
-                  className="px-4 py-2 bg-gray-100 text-gray-700 rounded-xl text-xs font-semibold cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-gray-900 rounded-xl text-xs font-semibold cursor-pointer"
-                >
-                  {editingExperiment ? 'Update Experiment' : 'Save Experiment'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* SCHEDULE SESSION MODAL */}
-      {showSessionModal && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white border border-gray-200 rounded-2xl p-6 max-w-md w-full space-y-4 shadow-2xl">
-            <h3 className="text-base font-bold text-gray-900 border-b border-gray-200 pb-3">Schedule Practical Lab Session</h3>
-            <form onSubmit={handleScheduleSession} className="space-y-4 text-xs">
-              <div>
-                <label className="block text-gray-500 mb-1">Subject</label>
-                <select
-                  value={sessSubjId}
-                  onChange={(e) => {
-                    setSessSubjId(e.target.value);
-                    fetchExperiments(e.target.value);
-                  }}
-                  className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-gray-900"
-                >
-                  {subjects.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name} ({s.code})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-gray-500 mb-1">Experiment</label>
-                <select
-                  value={sessExpId}
-                  onChange={(e) => setSessExpId(e.target.value)}
-                  className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-gray-900"
-                >
-                  {experiments.map((e) => (
-                    <option key={e.id} value={e.id}>
-                      #{e.experimentNo}: {e.title}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-gray-500 mb-1">Allocated Student Batch</label>
-                <select
-                  value={sessBatchId}
-                  onChange={(e) => setSessBatchId(e.target.value)}
-                  className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-gray-900"
-                >
-                  {(subjects.find(s => s.id === (sessSubjId || selectedSubjectId || subjects[0]?.id))?.allocatedBatches || []).map((b: any) => (
-                    <option key={b.id} value={b.id}>
-                      {b.name} ({b.division?.name || 'Div'})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-gray-500 mb-1">Start Date & Time</label>
-                <input
-                  type="datetime-local"
-                  required
-                  value={sessStart}
-                  onChange={(e) => setSessStart(e.target.value)}
-                  className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-gray-900"
-                />
-              </div>
-
-              <div>
-                <label className="block text-gray-500 mb-1">End Date & Time</label>
-                <input
-                  type="datetime-local"
-                  required
-                  value={sessEnd}
-                  onChange={(e) => setSessEnd(e.target.value)}
-                  className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-gray-900"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-gray-200">
-                <button
-                  type="button"
-                  onClick={() => setShowSessionModal(false)}
-                  className="px-4 py-2 bg-gray-100 text-gray-700 rounded-xl text-xs font-semibold cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-gray-900 rounded-xl text-xs font-semibold cursor-pointer"
-                >
-                  Save Schedule
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* CREATE QUESTION MODAL */}
-      {showQuestionModal && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white border border-gray-200 rounded-2xl p-6 max-w-md w-full space-y-4 shadow-2xl">
-            <h3 className="text-base font-bold text-gray-900 border-b border-gray-200 pb-3">
-              {editingQuestion ? 'Edit Practical Question' : 'Add Practical Question'}
-            </h3>
-            <form onSubmit={handleSaveQuestion} className="space-y-4 text-xs">
-              <div>
-                <label className="block text-gray-500 mb-1">Question Title</label>
-                <input
-                  type="text"
-                  required
-                  value={qTitle}
-                  onChange={(e) => setQTitle(e.target.value)}
-                  placeholder="e.g. Implement Matrix Multiplication Function"
-                  className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-gray-900"
-                />
-              </div>
-
-              <div>
-                <label className="block text-gray-500 mb-1">Problem Description</label>
-                <textarea
-                  rows={2}
-                  value={qDesc}
-                  onChange={(e) => setQDesc(e.target.value)}
-                  placeholder="Problem details..."
-                  className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-gray-900"
-                />
-              </div>
-
-              <div>
-                <label className="block text-gray-500 mb-1">Difficulty</label>
-                <select
-                  value={qDiff}
-                  onChange={(e) => setQDiff(e.target.value as any)}
-                  className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-gray-900"
-                >
-                  <option value="EASY">EASY</option>
-                  <option value="MEDIUM">MEDIUM</option>
-                  <option value="HARD">HARD</option>
-                </select>
-              </div>
-
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <label className="block text-gray-700 font-bold mb-1">Test Cases</label>
+                <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-100">
                   <button
                     type="button"
-                    onClick={() => setQTestCases([...qTestCases, { input: '', expectedOutput: '', isHidden: false }])}
-                    className="text-[10px] bg-emerald-100 text-emerald-700 px-2 py-1 rounded font-bold hover:bg-emerald-200"
+                    onClick={() => setShowExpModal(false)}
+                    className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold cursor-pointer"
                   >
-                    + Add Test Case
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold cursor-pointer shadow-xs"
+                  >
+                    {editingExperiment ? 'Update Experiment' : 'Save Experiment'}
                   </button>
                 </div>
-                {qTestCases.map((tc, idx) => (
-                  <div key={idx} className="p-3 bg-gray-50 border border-gray-200 rounded-xl space-y-2 relative">
-                    {qTestCases.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() => setQTestCases(qTestCases.filter((_, i) => i !== idx))}
-                        className="absolute top-2 right-2 text-red-400 hover:text-red-600"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                    <div>
-                      <label className="block text-[10px] text-gray-500 mb-1 uppercase tracking-wider font-bold">Input</label>
-                      <input
-                        type="text"
-                        value={tc.input}
-                        onChange={(e) => {
-                          const newTc = [...qTestCases];
-                          newTc[idx].input = e.target.value;
-                          setQTestCases(newTc);
-                        }}
-                        placeholder="e.g. 1 2"
-                        className="w-full px-2 py-1.5 bg-white border border-gray-200 rounded text-gray-900"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[10px] text-gray-500 mb-1 uppercase tracking-wider font-bold">Expected Output</label>
-                      <input
-                        type="text"
-                        value={tc.expectedOutput}
-                        onChange={(e) => {
-                          const newTc = [...qTestCases];
-                          newTc[idx].expectedOutput = e.target.value;
-                          setQTestCases(newTc);
-                        }}
-                        placeholder="e.g. 3"
-                        className="w-full px-2 py-1.5 bg-white border border-gray-200 rounded text-gray-900"
-                      />
-                    </div>
-                    <label className="flex items-center gap-2 mt-2 cursor-pointer">
-                      <input 
-                        type="checkbox" 
-                        checked={tc.isHidden} 
-                        onChange={(e) => {
-                          const newTc = [...qTestCases];
-                          newTc[idx].isHidden = e.target.checked;
-                          setQTestCases(newTc);
-                        }}
-                        className="rounded border-gray-300 text-emerald-600 focus:ring-emerald-500"
-                      />
-                      <span className="text-[10px] font-semibold text-gray-600">Hidden Test Case</span>
-                    </label>
-                  </div>
-                ))}
-              </div>
-
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-gray-200">
-                <button
-                  type="button"
-                  onClick={() => setShowQuestionModal(false)}
-                  className="px-4 py-2 bg-gray-100 text-gray-700 rounded-xl text-xs font-semibold cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-gray-900 rounded-xl text-xs font-semibold cursor-pointer"
-                >
-                  {editingQuestion ? 'Update Question' : 'Save Question'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* CREATE ASSIGNMENT MODAL */}
-      {showAssignModal && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white border border-gray-200 rounded-2xl p-6 max-w-md w-full space-y-4 shadow-2xl">
-            <h3 className="text-base font-bold text-gray-900 border-b border-gray-200 pb-3">Create Course Assignment</h3>
-            <form onSubmit={handleCreateAssignment} className="space-y-4 text-xs">
-              <div>
-                <label className="block text-gray-500 mb-1">Subject</label>
-                <select
-                  value={asgSubjId}
-                  onChange={(e) => setAsgSubjId(e.target.value)}
-                  className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-gray-900"
-                >
-                  {subjects.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name} ({s.code})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-gray-500 mb-1">Batch</label>
-                <select
-                  value={asgBatchId}
-                  onChange={(e) => setAsgBatchId(e.target.value)}
-                  className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-gray-900"
-                >
-                  {(subjects.find(s => s.id === (asgSubjId || selectedSubjectId || subjects[0]?.id))?.allocatedBatches || []).map((b: any) => (
-                    <option key={b.id} value={b.id}>
-                      {b.name} ({b.division?.name || 'Div'})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-gray-500 mb-1">Assignment Title</label>
-                <input
-                  type="text"
-                  required
-                  value={asgTitle}
-                  onChange={(e) => setAsgTitle(e.target.value)}
-                  placeholder="e.g. Case Study: Neural Network Architectures"
-                  className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-gray-900"
-                />
-              </div>
-
-              <div>
-                <label className="block text-gray-500 mb-1">Description</label>
-                <textarea
-                  rows={2}
-                  value={asgDesc}
-                  onChange={(e) => setAsgDesc(e.target.value)}
-                  placeholder="Assignment guidelines..."
-                  className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-gray-900"
-                />
-              </div>
-
-              <div>
-                <label className="block text-gray-500 mb-1">Deadline</label>
-                <input
-                  type="datetime-local"
-                  required
-                  value={asgDeadline}
-                  onChange={(e) => setAsgDeadline(e.target.value)}
-                  className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-gray-900"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-gray-200">
-                <button
-                  type="button"
-                  onClick={() => setShowAssignModal(false)}
-                  className="px-4 py-2 bg-gray-100 text-gray-700 rounded-xl text-xs font-semibold cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-gray-900 rounded-xl text-xs font-semibold cursor-pointer"
-                >
-                  Post Assignment
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* BULK QUESTION IMPORT MODAL */}
-      {showQuestionImportModal && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white border border-gray-200 rounded-2xl p-6 max-w-lg w-full space-y-5 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-gray-200 pb-3">
-              <div className="flex items-center gap-2">
-                <FileSpreadsheet className="w-5 h-5 text-emerald-600" />
-                <div>
-                  <h3 className="text-base font-bold text-gray-900">Import Questions from Spreadsheet</h3>
-                  <p className="text-[11px] text-gray-500">Target: {targetExpTitleForImport}</p>
-                </div>
-              </div>
-              <button
-                onClick={() => { setShowQuestionImportModal(false); setQuestionImportFeedback(null); }}
-                className="text-gray-400 hover:text-gray-600 text-lg cursor-pointer"
-              >
-                &times;
-              </button>
+              </form>
             </div>
-
-            <form onSubmit={handleBulkImportQuestions} className="space-y-4 text-xs">
-              <div className="p-3 bg-blue-50 border border-blue-200 rounded-xl flex items-center justify-between">
-                <div>
-                  <div className="font-semibold text-blue-900">Questions CSV Template</div>
-                  <div className="text-[11px] text-blue-700">Pre-formatted with test case columns and example rows.</div>
-                </div>
-                <a
-                  href="/api/faculty/questions/import"
-                  download
-                  className="px-3 py-1.5 bg-white border border-blue-300 text-blue-700 hover:bg-blue-100 rounded-lg font-semibold text-xs flex items-center gap-1.5 cursor-pointer shadow-sm"
-                >
-                  <Download className="w-3.5 h-3.5" /> Template
-                </a>
-              </div>
-
-              <div>
-                <label className="block text-gray-600 font-semibold mb-1">Select Excel (.xlsx, .xls) or CSV File</label>
-                <input
-                  type="file"
-                  required
-                  accept=".xlsx, .xls, .csv"
-                  onChange={(e) => setQuestionImportFile(e.target.files?.[0] || null)}
-                  className="w-full text-xs text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 cursor-pointer"
-                />
-              </div>
-
-              {questionImportFeedback && (
-                <div
-                  className={`p-3 rounded-xl border text-xs ${
-                    questionImportFeedback.success
-                      ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                      : 'bg-red-50 border-red-200 text-red-800'
-                  }`}
-                >
-                  <div className="font-semibold">{questionImportFeedback.message}</div>
-                </div>
-              )}
-
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-gray-200">
-                <button
-                  type="button"
-                  onClick={() => { setShowQuestionImportModal(false); setQuestionImportFeedback(null); }}
-                  className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-semibold cursor-pointer"
-                >
-                  Close
-                </button>
-                <button
-                  type="submit"
-                  disabled={questionImporting || !questionImportFile}
-                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-xl font-semibold flex items-center gap-2 cursor-pointer shadow-md"
-                >
-                  {questionImporting ? (
-                    <>
-                      <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                      Importing Questions...
-                    </>
-                  ) : (
-                    <>
-                      <Upload className="w-3.5 h-3.5" /> Upload & Import
-                    </>
-                  )}
-                </button>
-              </div>
-            </form>
           </div>
-        </div>
-      )}
-    </div>
+        )}
+
+        {/* SCHEDULE SESSION MODAL */}
+        {showSessionModal && (
+          <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+            <div className="bg-white border border-slate-200/90 rounded-3xl p-6 sm:p-7 max-w-md w-full space-y-4 shadow-2xl">
+              <h3 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-3">Schedule Practical Lab Session</h3>
+              <form onSubmit={handleScheduleSession} className="space-y-4 text-xs">
+                <div>
+                  <label className="block text-slate-500 mb-1 font-medium">Subject</label>
+                  <select
+                    value={sessSubjId}
+                    onChange={(e) => {
+                      setSessSubjId(e.target.value);
+                      fetchExperiments(e.target.value);
+                    }}
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white"
+                  >
+                    {subjects.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name} ({s.code})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-slate-500 mb-1 font-medium">Experiment</label>
+                  <select
+                    value={sessExpId}
+                    onChange={(e) => setSessExpId(e.target.value)}
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white"
+                  >
+                    {experiments.map((e) => (
+                      <option key={e.id} value={e.id}>
+                        #{e.experimentNo}: {e.title}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-slate-500 mb-1 font-medium">Allocated Student Batch</label>
+                  <select
+                    value={sessBatchId}
+                    onChange={(e) => setSessBatchId(e.target.value)}
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white"
+                  >
+                    {(subjects.find(s => s.id === (sessSubjId || selectedSubjectId || subjects[0]?.id))?.allocatedBatches || []).map((b: any) => (
+                      <option key={b.id} value={b.id}>
+                        {b.name} ({b.division?.name || 'Div'})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-slate-500 mb-1 font-medium">Start Date & Time</label>
+                  <input
+                    type="datetime-local"
+                    required
+                    value={sessStart}
+                    onChange={(e) => setSessStart(e.target.value)}
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-slate-500 mb-1 font-medium">End Date & Time</label>
+                  <input
+                    type="datetime-local"
+                    required
+                    value={sessEnd}
+                    onChange={(e) => setSessEnd(e.target.value)}
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white"
+                  />
+                </div>
+
+                <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-100">
+                  <button
+                    type="button"
+                    onClick={() => setShowSessionModal(false)}
+                    className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold cursor-pointer shadow-xs"
+                  >
+                    Save Schedule
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* CREATE QUESTION MODAL */}
+        {showQuestionModal && (
+          <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+            <div className="bg-white border border-slate-200/90 rounded-3xl p-6 sm:p-7 max-w-md w-full space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+              <h3 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-3">
+                {editingQuestion ? 'Edit Practical Question' : 'Add Practical Question'}
+              </h3>
+              <form onSubmit={handleSaveQuestion} className="space-y-4 text-xs">
+                <div>
+                  <label className="block text-slate-500 mb-1 font-medium">Question Title</label>
+                  <input
+                    type="text"
+                    required
+                    value={qTitle}
+                    onChange={(e) => setQTitle(e.target.value)}
+                    placeholder="e.g. Implement Matrix Multiplication"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-slate-500 mb-1 font-medium">Problem Description</label>
+                  <textarea
+                    rows={2}
+                    value={qDesc}
+                    onChange={(e) => setQDesc(e.target.value)}
+                    placeholder="Problem details..."
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-slate-500 mb-1 font-medium">Difficulty</label>
+                  <select
+                    value={qDiff}
+                    onChange={(e) => setQDiff(e.target.value as any)}
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white"
+                  >
+                    <option value="EASY">EASY</option>
+                    <option value="MEDIUM">MEDIUM</option>
+                    <option value="HARD">HARD</option>
+                  </select>
+                </div>
+
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <label className="block text-slate-700 font-bold">Test Cases</label>
+                    <button
+                      type="button"
+                      onClick={() => setQTestCases([...qTestCases, { input: '', expectedOutput: '', isHidden: false }])}
+                      className="text-[10px] bg-indigo-50 border border-indigo-200 text-indigo-700 px-2 py-1 rounded-lg font-bold hover:bg-indigo-100 cursor-pointer"
+                    >
+                      + Add Test Case
+                    </button>
+                  </div>
+                  {qTestCases.map((tc, idx) => (
+                    <div key={idx} className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2 relative">
+                      {qTestCases.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => setQTestCases(qTestCases.filter((_, i) => i !== idx))}
+                          className="absolute top-2.5 right-2.5 text-slate-400 hover:text-rose-600 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                      <div>
+                        <label className="block text-[10px] text-slate-400 uppercase tracking-wider font-bold mb-1">Input</label>
+                        <input
+                          type="text"
+                          value={tc.input}
+                          onChange={(e) => {
+                            const newTc = [...qTestCases];
+                            newTc[idx].input = e.target.value;
+                            setQTestCases(newTc);
+                          }}
+                          placeholder="e.g. 1 2"
+                          className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-slate-900"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] text-slate-400 uppercase tracking-wider font-bold mb-1">Expected Output</label>
+                        <input
+                          type="text"
+                          value={tc.expectedOutput}
+                          onChange={(e) => {
+                            const newTc = [...qTestCases];
+                            newTc[idx].expectedOutput = e.target.value;
+                            setQTestCases(newTc);
+                          }}
+                          placeholder="e.g. 3"
+                          className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-slate-900"
+                        />
+                      </div>
+                      <label className="flex items-center gap-2 mt-1 cursor-pointer">
+                        <input 
+                          type="checkbox" 
+                          checked={tc.isHidden} 
+                          onChange={(e) => {
+                            const newTc = [...qTestCases];
+                            newTc[idx].isHidden = e.target.checked;
+                            setQTestCases(newTc);
+                          }}
+                          className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                        />
+                        <span className="text-[10px] font-semibold text-slate-600">Hidden Evaluation Case</span>
+                      </label>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-100">
+                  <button
+                    type="button"
+                    onClick={() => setShowQuestionModal(false)}
+                    className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold cursor-pointer shadow-xs"
+                  >
+                    {editingQuestion ? 'Update Question' : 'Save Question'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* CREATE ASSIGNMENT MODAL */}
+        {showAssignModal && (
+          <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+            <div className="bg-white border border-slate-200/90 rounded-3xl p-6 sm:p-7 max-w-md w-full space-y-4 shadow-2xl">
+              <h3 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-3">Create Course Assignment</h3>
+              <form onSubmit={handleCreateAssignment} className="space-y-4 text-xs">
+                <div>
+                  <label className="block text-slate-500 mb-1 font-medium">Subject</label>
+                  <select
+                    value={asgSubjId}
+                    onChange={(e) => setAsgSubjId(e.target.value)}
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white"
+                  >
+                    {subjects.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name} ({s.code})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-slate-500 mb-1 font-medium">Batch</label>
+                  <select
+                    value={asgBatchId}
+                    onChange={(e) => setAsgBatchId(e.target.value)}
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white"
+                  >
+                    {(subjects.find(s => s.id === (asgSubjId || selectedSubjectId || subjects[0]?.id))?.allocatedBatches || []).map((b: any) => (
+                      <option key={b.id} value={b.id}>
+                        {b.name} ({b.division?.name || 'Div'})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-slate-500 mb-1 font-medium">Assignment Title</label>
+                  <input
+                    type="text"
+                    required
+                    value={asgTitle}
+                    onChange={(e) => setAsgTitle(e.target.value)}
+                    placeholder="e.g. Case Study: Neural Network Architectures"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-slate-500 mb-1 font-medium">Description</label>
+                  <textarea
+                    rows={2}
+                    value={asgDesc}
+                    onChange={(e) => setAsgDesc(e.target.value)}
+                    placeholder="Assignment guidelines..."
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-slate-500 mb-1 font-medium">Deadline</label>
+                  <input
+                    type="datetime-local"
+                    required
+                    value={asgDeadline}
+                    onChange={(e) => setAsgDeadline(e.target.value)}
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white"
+                  />
+                </div>
+
+                <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-100">
+                  <button
+                    type="button"
+                    onClick={() => setShowAssignModal(false)}
+                    className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold cursor-pointer shadow-xs"
+                  >
+                    Post Assignment
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* BULK QUESTION IMPORT MODAL */}
+        {showQuestionImportModal && (
+          <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+            <div className="bg-white border border-slate-200/90 rounded-3xl p-6 sm:p-7 max-w-lg w-full space-y-4 shadow-2xl">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div className="flex items-center gap-2">
+                  <FileSpreadsheet className="w-5 h-5 text-emerald-600" />
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-900">Import Questions from Spreadsheet</h3>
+                    <p className="text-[11px] text-slate-500">Target: {targetExpTitleForImport}</p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => { setShowQuestionImportModal(false); setQuestionImportFeedback(null); }}
+                  className="text-slate-400 hover:text-slate-600 text-lg cursor-pointer"
+                >
+                  &times;
+                </button>
+              </div>
+
+              <form onSubmit={handleBulkImportQuestions} className="space-y-4 text-xs">
+                <div className="p-3 bg-indigo-50 border border-indigo-200 rounded-xl flex items-center justify-between">
+                  <div>
+                    <div className="font-semibold text-indigo-900">Questions CSV Template</div>
+                    <div className="text-[11px] text-indigo-700">Pre-formatted with test case columns and example rows.</div>
+                  </div>
+                  <a
+                    href="/api/faculty/questions/import"
+                    download
+                    className="px-3 py-1.5 bg-white border border-indigo-300 text-indigo-700 hover:bg-indigo-50 rounded-lg font-semibold text-xs flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                  >
+                    <Download className="w-3.5 h-3.5" /> Template
+                  </a>
+                </div>
+
+                <div>
+                  <label className="block text-slate-600 font-semibold mb-1">Select Excel (.xlsx, .xls) or CSV File</label>
+                  <input
+                    type="file"
+                    required
+                    accept=".xlsx, .xls, .csv"
+                    onChange={(e) => setQuestionImportFile(e.target.files?.[0] || null)}
+                    className="w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer"
+                  />
+                </div>
+
+                {questionImportFeedback && (
+                  <div
+                    className={`p-3 rounded-xl border text-xs ${
+                      questionImportFeedback.success
+                        ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                        : 'bg-rose-50 border-rose-200 text-rose-800'
+                    }`}
+                  >
+                    <div className="font-semibold">{questionImportFeedback.message}</div>
+                  </div>
+                )}
+
+                <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+                  <button
+                    type="button"
+                    onClick={() => { setShowQuestionImportModal(false); setQuestionImportFeedback(null); }}
+                    className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-semibold cursor-pointer"
+                  >
+                    Close
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={questionImporting || !questionImportFile}
+                    className="px-4 py-2 bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white rounded-xl font-semibold flex items-center gap-2 cursor-pointer shadow-xs"
+                  >
+                    {questionImporting ? 'Importing...' : 'Upload & Import'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+      </div>
     </SidebarLayout>
   );
 }
