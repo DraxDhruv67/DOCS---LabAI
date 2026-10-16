@@ -58,10 +58,11 @@ export default function AdminDashboard() {
   // Filter states
   const [userRoleFilter, setUserRoleFilter] = useState<'ALL' | 'STUDENT' | 'FACULTY' | 'ADMIN'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedSessionId, setSelectedSessionId] = useState<string>('');
 
   // Unified Academic Hierarchy Modal
   const [showConfigModal, setShowConfigModal] = useState(false);
-  const [configSubTab, setConfigSubTab] = useState<'session' | 'department' | 'class' | 'division' | 'batch'>('session');
+  const [configSubTab, setConfigSubTab] = useState<'session' | 'department' | 'class' | 'semester' | 'division' | 'batch'>('session');
 
   // Modals state
   const [showUserModal, setShowUserModal] = useState(false);
@@ -79,6 +80,7 @@ export default function AdminDashboard() {
 
   // Form states
   const [newSessionRange, setNewSessionRange] = useState('');
+  const [newSessionIsCurrent, setNewSessionIsCurrent] = useState(true);
   const [newDeptCode, setNewDeptCode] = useState('');
   const [newDeptName, setNewDeptName] = useState('');
 
@@ -87,13 +89,24 @@ export default function AdminDashboard() {
   const [sySessionId, setSySessionId] = useState('');
   const [syDeptId, setSyDeptId] = useState('');
 
+  // Semester form
+  const [semDeptId, setSemDeptId] = useState('');
+  const [semStudyYearId, setSemStudyYearId] = useState('');
+  const [semNumber, setSemNumber] = useState('3');
+  const [semName, setSemName] = useState('Semester 3');
+
   // Division form
-  const [divName, setDivName] = useState('Division D');
+  const [divDeptId, setDivDeptId] = useState('');
   const [divSyId, setDivSyId] = useState('');
+  const [divSemId, setDivSemId] = useState('');
+  const [divName, setDivName] = useState('Division D');
 
   // Batch form
-  const [batchName, setBatchName] = useState('Batch 1');
+  const [batchDeptId, setBatchDeptId] = useState('');
+  const [batchSyId, setBatchSyId] = useState('');
+  const [batchSemId, setBatchSemId] = useState('');
   const [batchDivId, setBatchDivId] = useState('');
+  const [batchName, setBatchName] = useState('Batch 1');
 
   // User form
   const [userName, setUserName] = useState('');
@@ -110,6 +123,7 @@ export default function AdminDashboard() {
   const [subjName, setSubjName] = useState('');
   const [subjDeptId, setSubjDeptId] = useState('');
   const [subjStudyYearId, setSubjStudyYearId] = useState('');
+  const [subjSemesterId, setSubjSemesterId] = useState('');
   const [subjRubricId, setSubjRubricId] = useState('');
   const [subjError, setSubjError] = useState('');
 
@@ -171,7 +185,11 @@ export default function AdminDashboard() {
       .then((d) => {
         const sessList = d.sessions || [];
         setSessions(sessList);
-        if (sessList.length > 0 && !sySessionId) setSySessionId(sessList[0].id);
+        const current = sessList.find((s: any) => s.isCurrent) || sessList[0];
+        if (current) {
+          setSelectedSessionId((prev) => prev || current.id);
+          if (!sySessionId) setSySessionId(current.id);
+        }
       });
 
     fetch('/api/admin/departments')
@@ -179,7 +197,21 @@ export default function AdminDashboard() {
       .then((d) => {
         const depts = d.departments || [];
         setDepartments(depts);
-        if (depts.length > 0 && !syDeptId) setSyDeptId(depts[0].id);
+        if (depts.length > 0) {
+          if (!syDeptId) setSyDeptId(depts[0].id);
+          if (!semDeptId) setSemDeptId(depts[0].id);
+          if (!divDeptId) setDivDeptId(depts[0].id);
+          if (!batchDeptId) setBatchDeptId(depts[0].id);
+          if (depts[0].studyYears?.length > 0) {
+            if (!semStudyYearId) setSemStudyYearId(depts[0].studyYears[0].id);
+            if (!divSyId) setDivSyId(depts[0].studyYears[0].id);
+            if (!batchSyId) setBatchSyId(depts[0].studyYears[0].id);
+            if (depts[0].studyYears[0].semesters?.length > 0) {
+              if (!divSemId) setDivSemId(depts[0].studyYears[0].semesters[0].id);
+              if (!batchSemId) setBatchSemId(depts[0].studyYears[0].semesters[0].id);
+            }
+          }
+        }
       });
 
     fetch('/api/admin/users')
@@ -214,9 +246,11 @@ export default function AdminDashboard() {
     if (!editingHierarchy) return;
     const { type, entity } = editingHierarchy;
     const payload: any = { id: entity.id, name: entity.name };
-    if (type === 'departments') payload.code = entity.code;
+    if (type === 'academic-sessions') { payload.yearRange = entity.yearRange; payload.isCurrent = entity.isCurrent; }
+    if (type === 'departments') { payload.code = entity.code; }
     if (type === 'study-years') { payload.academicSessionId = entity.academicSessionId; payload.departmentId = entity.departmentId; }
-    if (type === 'divisions') { payload.studyYearId = entity.studyYearId; }
+    if (type === 'semesters') { payload.studyYearId = entity.studyYearId; payload.number = parseInt(entity.number, 10); }
+    if (type === 'divisions') { payload.studyYearId = entity.studyYearId; payload.semesterId = entity.semesterId; }
     if (type === 'batches') { payload.divisionId = entity.divisionId; }
     await fetch(`/api/admin/${type}`, {
       method: 'PUT',
@@ -225,6 +259,62 @@ export default function AdminDashboard() {
     });
     setEditingHierarchy(null);
     loadAllData();
+  };
+
+  const handleDeleteHierarchy = async (type: string, id: string, name: string) => {
+    if (!confirm(`Are you sure you want to delete "${name}"? This action cannot be undone.`)) return;
+    try {
+      const res = await fetch(`/api/admin/${type}?id=${id}`, { method: 'DELETE' });
+      if (!res.ok) {
+        const d = await res.json();
+        alert(d.error || 'Failed to delete');
+        return;
+      }
+      loadAllData();
+    } catch (err: any) {
+      alert(err.message || 'Error deleting entity');
+    }
+  };
+
+  const handleSetCurrentSession = async (sessionId: string) => {
+    try {
+      await fetch('/api/admin/academic-sessions', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: sessionId, isCurrent: true }),
+      });
+      loadAllData();
+    } catch (e: any) {
+      alert(e.message || 'Error setting current session');
+    }
+  };
+
+  const openQuickAdd = (tab: 'session' | 'department' | 'class' | 'semester' | 'division' | 'batch', context?: any) => {
+    setConfigSubTab(tab);
+    if (context) {
+      if (context.deptId) {
+        setSyDeptId(context.deptId);
+        setSemDeptId(context.deptId);
+        setDivDeptId(context.deptId);
+        setBatchDeptId(context.deptId);
+      }
+      if (context.studyYearId) {
+        setSemStudyYearId(context.studyYearId);
+        setDivSyId(context.studyYearId);
+        setBatchSyId(context.studyYearId);
+      }
+      if (context.semesterId) {
+        setDivSemId(context.semesterId);
+        setBatchSemId(context.semesterId);
+      }
+      if (context.divisionId) {
+        setBatchDivId(context.divisionId);
+      }
+      if (context.sessionId) {
+        setSySessionId(context.sessionId);
+      }
+    }
+    setShowConfigModal(true);
   };
 
   const handleBulkImport = async (e: React.FormEvent) => {
@@ -269,7 +359,7 @@ export default function AdminDashboard() {
     await fetch('/api/admin/academic-sessions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ yearRange: newSessionRange || '2026-2027', isCurrent: true }),
+      body: JSON.stringify({ yearRange: newSessionRange || '2026-2027', isCurrent: newSessionIsCurrent }),
     });
     setNewSessionRange('');
     setShowConfigModal(false);
@@ -291,13 +381,35 @@ export default function AdminDashboard() {
 
   const handleCreateStudyYear = async (e: React.FormEvent) => {
     e.preventDefault();
+    const activeSession = sessions.find((s) => s.id === selectedSessionId) || sessions.find((s) => s.isCurrent) || sessions[0];
     await fetch('/api/admin/study-years', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         name: syName || 'SY',
-        academicSessionId: sySessionId || sessions[0]?.id,
+        academicSessionId: sySessionId || activeSession?.id,
         departmentId: syDeptId || departments[0]?.id,
+      }),
+    });
+    setShowConfigModal(false);
+    loadAllData();
+  };
+
+  const handleCreateSemester = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const targetDept = departments.find((d) => d.id === (semDeptId || departments[0]?.id));
+    const targetStudyYear = targetDept?.studyYears?.find((sy: any) => sy.id === semStudyYearId) || targetDept?.studyYears?.[0];
+    if (!targetStudyYear) {
+      alert('Please select a valid Study Year / Class');
+      return;
+    }
+    await fetch('/api/admin/semesters', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        studyYearId: targetStudyYear.id,
+        number: parseInt(semNumber || '1', 10),
+        name: semName || `Semester ${semNumber || 1}`,
       }),
     });
     setShowConfigModal(false);
@@ -306,12 +418,17 @@ export default function AdminDashboard() {
 
   const handleCreateDivision = async (e: React.FormEvent) => {
     e.preventDefault();
+    const targetDept = departments.find((d) => d.id === (divDeptId || departments[0]?.id));
+    const targetSy = targetDept?.studyYears?.find((sy: any) => sy.id === divSyId) || targetDept?.studyYears?.[0];
+    const targetSem = targetSy?.semesters?.find((s: any) => s.id === divSemId) || targetSy?.semesters?.[0];
+
     await fetch('/api/admin/divisions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        name: divName || 'Division D',
-        studyYearId: divSyId || departments[0]?.studyYears[0]?.id,
+        name: divName || 'Division A',
+        studyYearId: targetSy?.id,
+        semesterId: targetSem?.id,
       }),
     });
     setShowConfigModal(false);
@@ -320,12 +437,23 @@ export default function AdminDashboard() {
 
   const handleCreateBatch = async (e: React.FormEvent) => {
     e.preventDefault();
+    let finalDivId = batchDivId;
+    if (!finalDivId) {
+      const targetDept = departments.find((d) => d.id === (batchDeptId || departments[0]?.id));
+      const targetSy = targetDept?.studyYears?.find((sy: any) => sy.id === batchSyId) || targetDept?.studyYears?.[0];
+      const targetSem = targetSy?.semesters?.find((s: any) => s.id === batchSemId) || targetSy?.semesters?.[0];
+      finalDivId = targetSem?.divisions?.[0]?.id || targetSy?.divisions?.[0]?.id || allDivisions[0]?.id;
+    }
+    if (!finalDivId) {
+      alert('Please create or select a Division first');
+      return;
+    }
     await fetch('/api/admin/batches', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         name: batchName || 'Batch 1',
-        divisionId: batchDivId || departments[0]?.studyYears[0]?.divisions[0]?.id,
+        divisionId: finalDivId,
       }),
     });
     setShowConfigModal(false);
@@ -413,6 +541,7 @@ export default function AdminDashboard() {
           name: subjName,
           departmentId: targetDeptId,
           studyYearId: targetStudyYearId,
+          semesterId: subjSemesterId || null,
           rubricId: subjRubricId || null,
         }),
       });
@@ -424,6 +553,7 @@ export default function AdminDashboard() {
 
       setSubjCode('');
       setSubjName('');
+      setSubjSemesterId('');
       setSubjError('');
       setShowSubjectModal(false);
       loadAllData();
@@ -507,10 +637,16 @@ export default function AdminDashboard() {
     );
   }
 
-  const currentSession = sessions.find((s) => s.isCurrent)?.yearRange || '2026-2027';
+  const currentSessionObj = sessions.find((s) => s.isCurrent) || sessions[0];
+  const currentSession = currentSessionObj?.yearRange || '2026-2027';
+  const activeSessionObj = sessions.find((s) => s.id === selectedSessionId) || currentSessionObj;
 
   const allStudyYears = departments.flatMap((d) => d.studyYears || []);
-  const allDivisions = allStudyYears.flatMap((sy) => sy.divisions || []);
+  const allSemesters = allStudyYears.flatMap((sy) => sy.semesters || []);
+  const allDivisions = [
+    ...allSemesters.flatMap((sem) => sem.divisions || []),
+    ...allStudyYears.flatMap((sy) => sy.divisions || []),
+  ].filter((div, idx, arr) => arr.findIndex((x) => x.id === div.id) === idx);
   const allBatches = allDivisions.flatMap((div) => div.batches || []);
   const facultyUsers = users.filter((u) => u.role === 'FACULTY');
   const studentUsers = users.filter((u) => u.role === 'STUDENT');
@@ -569,116 +705,336 @@ export default function AdminDashboard() {
         {/* TAB 1: ACADEMIC HIERARCHY */}
         {activeTab === 'hierarchy' && (
           <div className="space-y-6">
+            {/* Top Toolbar */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <h2 className="text-lg font-bold tracking-tight text-slate-900 flex items-center gap-2">
                   <Building2 className="w-5 h-5 text-indigo-600" /> Academic & Departmental Structure
                 </h2>
-                <p className="text-xs text-slate-500 mt-0.5">Sessions, Departments, Study Years, Divisions, and Batches.</p>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Hybrid Year & Semester model: Sessions, Departments, Classes (FY/SY/TY/Final), Semesters (1-8), Divisions, and Batches.
+                </p>
               </div>
 
-              <button
-                onClick={() => setShowConfigModal(true)}
-                className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold transition-all shadow-xs flex items-center gap-2 cursor-pointer"
-              >
-                <Settings2 className="w-4 h-4" /> Configure Academic Hierarchy
-              </button>
+              <div className="flex items-center gap-2 flex-wrap">
+                <button
+                  onClick={() => openQuickAdd('department')}
+                  className="px-3.5 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl text-xs font-semibold transition-all shadow-2xs flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" /> Add Department
+                </button>
+                <button
+                  onClick={() => setShowConfigModal(true)}
+                  className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold transition-all shadow-xs flex items-center gap-2 cursor-pointer"
+                >
+                  <Settings2 className="w-4 h-4" /> Configure Academic Hierarchy
+                </button>
+              </div>
+            </div>
+
+            {/* Academic Session Selector & Hierarchy Stats Bar */}
+            <div className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div className="flex items-center gap-3 flex-wrap">
+                <div className="flex items-center gap-2">
+                  <Calendar className="w-4 h-4 text-indigo-600" />
+                  <span className="text-xs font-bold text-slate-800">Academic Session:</span>
+                </div>
+                <select
+                  value={selectedSessionId}
+                  onChange={(e) => setSelectedSessionId(e.target.value)}
+                  className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 cursor-pointer"
+                >
+                  {sessions.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.yearRange} {s.isCurrent ? '★ (Active)' : ''}
+                    </option>
+                  ))}
+                </select>
+
+                {activeSessionObj && !activeSessionObj.isCurrent && (
+                  <button
+                    onClick={() => handleSetCurrentSession(activeSessionObj.id)}
+                    className="px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl text-[11px] font-semibold transition-colors flex items-center gap-1 cursor-pointer"
+                    title="Set this session as the institution's active session"
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" /> Set as Active
+                  </button>
+                )}
+
+                <button
+                  onClick={() => openQuickAdd('session')}
+                  className="p-1.5 text-slate-500 hover:text-indigo-600 hover:bg-slate-50 border border-slate-200 rounded-lg cursor-pointer"
+                  title="Create New Academic Session"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                </button>
+
+                {sessions.length > 1 && activeSessionObj && !activeSessionObj.isCurrent && (
+                  <button
+                    onClick={() => handleDeleteHierarchy('academic-sessions', activeSessionObj.id, activeSessionObj.yearRange)}
+                    className="p-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 border border-rose-200 rounded-lg cursor-pointer"
+                    title="Delete Selected Academic Session"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+
+              {/* Hierarchy Summary Pills */}
+              <div className="flex items-center gap-2 flex-wrap text-[11px]">
+                <span className="px-2.5 py-1 bg-slate-100 text-slate-700 font-semibold rounded-lg">
+                  {departments.length} Depts
+                </span>
+                <span className="px-2.5 py-1 bg-indigo-50 text-indigo-700 border border-indigo-200/80 font-semibold rounded-lg">
+                  {allStudyYears.length} Classes
+                </span>
+                <span className="px-2.5 py-1 bg-violet-50 text-violet-700 border border-violet-200/80 font-semibold rounded-lg">
+                  {allSemesters.length} Semesters
+                </span>
+                <span className="px-2.5 py-1 bg-sky-50 text-sky-700 border border-sky-200/80 font-semibold rounded-lg">
+                  {allDivisions.length} Divisions
+                </span>
+                <span className="px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200/80 font-semibold rounded-lg">
+                  {allBatches.length} Batches
+                </span>
+              </div>
             </div>
 
             {/* Department Cards Grid */}
-            <div className="grid grid-cols-1 gap-6">
+            <div className="space-y-6">
               {departments.length === 0 ? (
                 <div className="p-12 text-center bg-white border border-slate-200/90 rounded-2xl text-slate-400 text-xs">
-                  No departments created yet. Click "Configure Academic Hierarchy" to set up your structure.
+                  No departments created yet. Click "Add Department" to start configuring your institution.
                 </div>
               ) : (
                 departments.map((dept) => {
-                  const uniqueClassesMap = new Map<string, any>();
-                  (dept.studyYears || []).forEach((sy: any) => {
-                    if (!uniqueClassesMap.has(sy.name)) {
-                      uniqueClassesMap.set(sy.name, sy);
-                    } else {
-                      const existing = uniqueClassesMap.get(sy.name);
-                      const combinedDivs = [...(existing.divisions || []), ...(sy.divisions || [])];
-                      uniqueClassesMap.set(sy.name, { ...existing, divisions: combinedDivs });
-                    }
-                  });
-                  const uniqueClasses = Array.from(uniqueClassesMap.values());
+                  const deptStudyYears = (dept.studyYears || []).filter(
+                    (sy: any) => !activeSessionObj || sy.academicSessionId === activeSessionObj.id
+                  );
 
                   return (
                     <div key={dept.id} className="bg-white border border-slate-200/90 rounded-2xl p-6 space-y-6 shadow-2xs hover:shadow-md transition-all">
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-100 pb-4 gap-2">
+                      {/* Department Header */}
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-100 pb-4 gap-3">
                         <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 bg-indigo-50 border border-indigo-200/80 rounded-xl flex items-center justify-center text-indigo-700 font-bold text-xs font-mono">
+                          <div className="w-11 h-11 bg-indigo-50 border border-indigo-200/80 rounded-xl flex items-center justify-center text-indigo-700 font-bold text-xs font-mono shadow-2xs">
                             {dept.code}
                           </div>
                           <div>
-                            <h3 className="text-base font-bold text-slate-900">{dept.name}</h3>
-                            <p className="text-xs text-slate-500">Department Code: {dept.code}</p>
+                            <div className="flex items-center gap-2">
+                              <h3 className="text-base font-bold text-slate-900">{dept.name}</h3>
+                              <span className="px-2 py-0.5 bg-slate-100 text-slate-600 rounded-md text-[10px] font-mono font-semibold">
+                                {dept.code}
+                              </span>
+                            </div>
+                            <p className="text-xs text-slate-500 mt-0.5">
+                              {dept.subjects?.length || 0} Courses • {deptStudyYears.length} Classes configured for {activeSessionObj?.yearRange}
+                            </p>
                           </div>
                         </div>
-                        <div className="flex items-center gap-2">
-                          <span className="px-3 py-1 bg-slate-50 border border-slate-200 rounded-full text-xs font-medium text-slate-700">
-                            {dept.subjects?.length || 0} Courses Configured
-                          </span>
-                          <button onClick={() => handleEditEntity('departments', dept)} className="p-2 text-slate-400 hover:text-indigo-600 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl cursor-pointer" title="Edit Department">
+
+                        {/* Dept Actions */}
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <button
+                            onClick={() => openQuickAdd('class', { deptId: dept.id })}
+                            className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold transition-all shadow-2xs flex items-center gap-1.5 cursor-pointer"
+                          >
+                            <Plus className="w-3.5 h-3.5" /> Add Class
+                          </button>
+                          <button
+                            onClick={() => handleEditEntity('departments', dept)}
+                            className="p-2 text-slate-400 hover:text-indigo-600 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl cursor-pointer"
+                            title="Edit Department"
+                          >
                             <Edit className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={() => handleDeleteHierarchy('departments', dept.id, dept.name)}
+                            className="p-2 text-slate-400 hover:text-rose-600 bg-slate-50 hover:bg-rose-50 border border-slate-200 hover:border-rose-200 rounded-xl cursor-pointer"
+                            title="Delete Department"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </div>
                       </div>
 
-                      {/* Study Years Grid */}
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                        {uniqueClasses.length === 0 ? (
-                          <div className="p-4 text-xs text-slate-400 italic bg-slate-50 rounded-xl">
-                            No study years configured for this department.
-                          </div>
-                        ) : (
-                          uniqueClasses.map((sy: any) => (
-                            <div key={sy.id} className="bg-slate-50/70 border border-slate-200/80 rounded-xl p-5 space-y-4">
-                              <div className="flex items-center justify-between">
-                                <div className="flex items-center gap-2">
-                                  <span className="px-2.5 py-1 bg-indigo-50 border border-indigo-200 text-indigo-700 font-semibold text-xs rounded-md">
-                                    Class: {sy.name}
-                                  </span>
-                                  <button onClick={() => handleEditEntity('study-years', sy)} className="p-1 text-slate-400 hover:text-indigo-600 cursor-pointer">
-                                    <Edit className="w-3.5 h-3.5" />
-                                  </button>
-                                </div>
-                                <span className="text-[11px] text-slate-500 font-medium">
-                                  {sy.divisions?.length || 0} Divisions
-                                </span>
-                              </div>
-
-                              <div className="space-y-2.5 pt-1">
-                                {(sy.divisions || []).map((div: any) => (
-                                  <div key={div.id} className="bg-white border border-slate-200/90 rounded-xl p-3.5 space-y-2 shadow-2xs">
-                                    <div className="flex items-center justify-between text-xs font-semibold text-slate-800">
-                                      <div className="flex items-center gap-1.5">
-                                        <span>{div.name}</span>
-                                        <button onClick={() => handleEditEntity('divisions', div)} className="text-slate-300 hover:text-indigo-600 cursor-pointer">
-                                          <Edit className="w-3 h-3" />
-                                        </button>
-                                      </div>
-                                      <span className="text-[10px] text-slate-400 font-mono">{div.batches?.length || 0} Batches</span>
-                                    </div>
-                                    <div className="flex flex-wrap gap-1.5 pt-0.5">
-                                      {(div.batches || []).map((batch: any) => (
-                                        <span key={batch.id} className="group px-2.5 py-1 bg-slate-50 border border-slate-200 text-slate-700 text-[11px] font-medium rounded-lg flex items-center gap-1">
-                                          {batch.name}
-                                          <button onClick={() => handleEditEntity('batches', batch)} className="opacity-0 group-hover:opacity-100 text-slate-400 hover:text-indigo-600 ml-1 cursor-pointer">
-                                            <Edit className="w-3 h-3" />
-                                          </button>
-                                        </span>
-                                      ))}
-                                    </div>
+                      {/* Study Years (Classes) inside Department */}
+                      {deptStudyYears.length === 0 ? (
+                        <div className="p-6 text-center bg-slate-50 border border-dashed border-slate-200 rounded-xl text-slate-400 text-xs">
+                          No classes configured for {dept.name} in this session.
+                          <button
+                            onClick={() => openQuickAdd('class', { deptId: dept.id })}
+                            className="text-indigo-600 hover:underline font-semibold ml-1 cursor-pointer"
+                          >
+                            Add a Class
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="space-y-5">
+                          {deptStudyYears.map((sy: any) => {
+                            const sySemesters = (sy.semesters || []).slice().sort((a: any, b: any) => a.number - b.number);
+                            return (
+                              <div key={sy.id} className="bg-slate-50/70 border border-slate-200/80 rounded-2xl p-5 space-y-4">
+                                {/* Study Year Header */}
+                                <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-200/70 pb-3 gap-2">
+                                  <div className="flex items-center gap-2.5">
+                                    <span className="px-3 py-1 bg-indigo-600 text-white font-bold text-xs rounded-lg shadow-2xs">
+                                      Class: {sy.name}
+                                    </span>
+                                    <span className="text-xs text-slate-500 font-medium">
+                                      {sySemesters.length} Semesters
+                                    </span>
                                   </div>
-                                ))}
+
+                                  <div className="flex items-center gap-1.5">
+                                    <button
+                                      onClick={() => openQuickAdd('semester', { deptId: dept.id, studyYearId: sy.id })}
+                                      className="px-2.5 py-1 bg-white hover:bg-indigo-50 text-indigo-700 border border-slate-200 rounded-lg text-[11px] font-semibold transition-colors flex items-center gap-1 cursor-pointer"
+                                      title="Add Semester to this class"
+                                    >
+                                      <Plus className="w-3 h-3" /> Add Semester
+                                    </button>
+                                    <button
+                                      onClick={() => handleEditEntity('study-years', sy)}
+                                      className="p-1.5 text-slate-400 hover:text-indigo-600 bg-white border border-slate-200 rounded-lg cursor-pointer"
+                                      title="Edit Class"
+                                    >
+                                      <Edit className="w-3 h-3" />
+                                    </button>
+                                    <button
+                                      onClick={() => handleDeleteHierarchy('study-years', sy.id, `Class ${sy.name}`)}
+                                      className="p-1.5 text-slate-400 hover:text-rose-600 bg-white border border-slate-200 hover:border-rose-200 rounded-lg cursor-pointer"
+                                      title="Delete Class"
+                                    >
+                                      <Trash2 className="w-3 h-3" />
+                                    </button>
+                                  </div>
+                                </div>
+
+                                {/* Semesters Grid */}
+                                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                                  {sySemesters.length === 0 ? (
+                                    <div className="p-4 text-xs text-slate-400 italic bg-white border border-slate-200 rounded-xl">
+                                      No semesters configured for this class.
+                                    </div>
+                                  ) : (
+                                    sySemesters.map((sem: any) => {
+                                      const semDivs = (sem.divisions || []);
+                                      const semCourses = (dept.subjects || []).filter((s: any) => s.semesterId === sem.id);
+
+                                      return (
+                                        <div key={sem.id} className="bg-white border border-slate-200/90 rounded-xl p-4 space-y-3.5 shadow-2xs">
+                                          {/* Semester Header */}
+                                          <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                                            <div className="flex items-center gap-2">
+                                              <span className="px-2.5 py-0.5 bg-violet-50 border border-violet-200 text-violet-700 font-bold text-xs rounded-md">
+                                                {sem.name || `Semester ${sem.number}`}
+                                              </span>
+                                              {semCourses.length > 0 && (
+                                                <span className="px-2 py-0.5 bg-slate-50 border border-slate-200 text-slate-600 text-[10px] font-semibold rounded-md">
+                                                  {semCourses.length} Courses
+                                                </span>
+                                              )}
+                                            </div>
+
+                                            <div className="flex items-center gap-1.5">
+                                              <button
+                                                onClick={() => openQuickAdd('division', { deptId: dept.id, studyYearId: sy.id, semesterId: sem.id })}
+                                                className="px-2 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-md text-[10px] font-semibold flex items-center gap-1 cursor-pointer"
+                                                title="Add Division to this semester"
+                                              >
+                                                <Plus className="w-3 h-3" /> Add Div
+                                              </button>
+                                              <button
+                                                onClick={() => handleDeleteHierarchy('semesters', sem.id, sem.name)}
+                                                className="p-1 text-slate-300 hover:text-rose-600 cursor-pointer"
+                                                title="Delete Semester"
+                                              >
+                                                <Trash2 className="w-3 h-3" />
+                                              </button>
+                                            </div>
+                                          </div>
+
+                                          {/* Divisions List */}
+                                          <div className="space-y-2.5">
+                                            {semDivs.length === 0 ? (
+                                              <div className="text-[11px] text-slate-400 italic py-1">
+                                                No divisions in this semester.
+                                              </div>
+                                            ) : (
+                                              semDivs.map((div: any) => (
+                                                <div key={div.id} className="bg-slate-50/70 border border-slate-200/80 rounded-xl p-3 space-y-2">
+                                                  <div className="flex items-center justify-between text-xs font-semibold text-slate-800">
+                                                    <div className="flex items-center gap-1.5">
+                                                      <span className="text-slate-900 font-bold">{div.name}</span>
+                                                      <button
+                                                        onClick={() => handleEditEntity('divisions', div)}
+                                                        className="text-slate-400 hover:text-indigo-600 cursor-pointer"
+                                                        title="Edit Division"
+                                                      >
+                                                        <Edit className="w-3 h-3" />
+                                                      </button>
+                                                      <button
+                                                        onClick={() => handleDeleteHierarchy('divisions', div.id, div.name)}
+                                                        className="text-slate-400 hover:text-rose-600 cursor-pointer"
+                                                        title="Delete Division"
+                                                      >
+                                                        <Trash2 className="w-3 h-3" />
+                                                      </button>
+                                                    </div>
+
+                                                    <button
+                                                      onClick={() => openQuickAdd('batch', { deptId: dept.id, studyYearId: sy.id, semesterId: sem.id, divisionId: div.id })}
+                                                      className="px-2 py-0.5 bg-white border border-slate-200 hover:border-indigo-300 text-slate-700 hover:text-indigo-700 rounded-md text-[10px] font-semibold flex items-center gap-1 cursor-pointer transition-colors"
+                                                      title="Add Batch to this division"
+                                                    >
+                                                      <Plus className="w-2.5 h-2.5" /> Add Batch
+                                                    </button>
+                                                  </div>
+
+                                                  {/* Batches Chips */}
+                                                  <div className="flex flex-wrap gap-1.5 pt-0.5">
+                                                    {(div.batches || []).length === 0 ? (
+                                                      <span className="text-[10px] text-slate-400 italic">No batches yet.</span>
+                                                    ) : (
+                                                      (div.batches || []).map((batch: any) => (
+                                                        <span
+                                                          key={batch.id}
+                                                          className="group px-2.5 py-1 bg-white border border-slate-200 text-slate-800 text-[11px] font-medium rounded-lg flex items-center gap-1.5 shadow-2xs"
+                                                        >
+                                                          <span>{batch.name}</span>
+                                                          <button
+                                                            onClick={() => handleEditEntity('batches', batch)}
+                                                            className="opacity-40 group-hover:opacity-100 hover:text-indigo-600 transition-opacity cursor-pointer"
+                                                            title="Edit Batch"
+                                                          >
+                                                            <Edit className="w-2.5 h-2.5" />
+                                                          </button>
+                                                          <button
+                                                            onClick={() => handleDeleteHierarchy('batches', batch.id, batch.name)}
+                                                            className="opacity-40 group-hover:opacity-100 hover:text-rose-600 transition-opacity cursor-pointer font-bold ml-0.5"
+                                                            title="Delete Batch"
+                                                          >
+                                                            ×
+                                                          </button>
+                                                        </span>
+                                                      ))
+                                                    )}
+                                                  </div>
+                                                </div>
+                                              ))
+                                            )}
+                                          </div>
+                                        </div>
+                                      );
+                                    })
+                                  )}
+                                </div>
                               </div>
-                            </div>
-                          ))
-                        )}
-                      </div>
+                            );
+                          })}
+                        </div>
+                      )}
                     </div>
                   );
                 })
@@ -924,6 +1280,7 @@ export default function AdminDashboard() {
                   const firstDept = departments[0];
                   setSubjDeptId(firstDept?.id || '');
                   setSubjStudyYearId(firstDept?.studyYears?.[0]?.id || '');
+                  setSubjSemesterId(firstDept?.studyYears?.[0]?.semesters?.[0]?.id || '');
                   setSubjRubricId(rubrics[0]?.id || '');
                   setShowSubjectModal(true);
                 }}
@@ -947,7 +1304,7 @@ export default function AdminDashboard() {
                       </span>
                       <div className="flex items-center gap-2">
                         <span className="text-[11px] text-slate-500 font-medium">
-                          {s.department?.code || 'CSE'} {s.studyYear?.name ? `• ${s.studyYear.name}` : ''}
+                          {s.department?.code || 'CSE'} {s.studyYear?.name ? `• ${s.studyYear.name}` : ''} {s.semester?.name ? `• ${s.semester.name}` : ''}
                         </span>
                         <button
                           onClick={() => handleDeleteSubject(s.id)}
@@ -1192,48 +1549,124 @@ export default function AdminDashboard() {
                 Edit {editingHierarchy.type.replace('-', ' ')}
               </h3>
               <form onSubmit={handleSaveHierarchy} className="space-y-4 text-xs">
-                <div>
-                  <label className="block text-slate-500 mb-1 font-medium">Name</label>
-                  <input type="text" required value={editingHierarchy.entity.name} onChange={(e) => setEditingHierarchy({...editingHierarchy, entity: {...editingHierarchy.entity, name: e.target.value}})} className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white" />
-                </div>
-                {editingHierarchy.type === 'departments' && (
+                {editingHierarchy.type === 'academic-sessions' && (
                   <div>
-                    <label className="block text-slate-500 mb-1 font-medium">Code</label>
-                    <input type="text" required value={editingHierarchy.entity.code} onChange={(e) => setEditingHierarchy({...editingHierarchy, entity: {...editingHierarchy.entity, code: e.target.value}})} className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white" />
+                    <label className="block text-slate-500 mb-1 font-medium">Session Year Range</label>
+                    <input
+                      type="text"
+                      required
+                      value={editingHierarchy.entity.yearRange || ''}
+                      onChange={(e) => setEditingHierarchy({...editingHierarchy, entity: {...editingHierarchy.entity, yearRange: e.target.value}})}
+                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white"
+                    />
                   </div>
                 )}
+
+                {editingHierarchy.type !== 'academic-sessions' && (
+                  <div>
+                    <label className="block text-slate-500 mb-1 font-medium">Name</label>
+                    <input
+                      type="text"
+                      required
+                      value={editingHierarchy.entity.name || ''}
+                      onChange={(e) => setEditingHierarchy({...editingHierarchy, entity: {...editingHierarchy.entity, name: e.target.value}})}
+                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white"
+                    />
+                  </div>
+                )}
+
+                {editingHierarchy.type === 'departments' && (
+                  <div>
+                    <label className="block text-slate-500 mb-1 font-medium">Department Code</label>
+                    <input
+                      type="text"
+                      required
+                      value={editingHierarchy.entity.code || ''}
+                      onChange={(e) => setEditingHierarchy({...editingHierarchy, entity: {...editingHierarchy.entity, code: e.target.value}})}
+                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white"
+                    />
+                  </div>
+                )}
+
                 {editingHierarchy.type === 'study-years' && (
                   <>
                     <div>
                       <label className="block text-slate-500 mb-1 font-medium">Academic Session</label>
-                      <select value={editingHierarchy.entity.academicSessionId} onChange={(e) => setEditingHierarchy({...editingHierarchy, entity: {...editingHierarchy.entity, academicSessionId: e.target.value}})} className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white">
-                        {sessions.map((s: any) => <option key={s.id} value={s.id}>{s.yearRange}</option>)}
+                      <select
+                        value={editingHierarchy.entity.academicSessionId}
+                        onChange={(e) => setEditingHierarchy({...editingHierarchy, entity: {...editingHierarchy.entity, academicSessionId: e.target.value}})}
+                        className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white cursor-pointer"
+                      >
+                        {sessions.map((s: any) => (
+                          <option key={s.id} value={s.id}>{s.yearRange}</option>
+                        ))}
                       </select>
                     </div>
                     <div>
                       <label className="block text-slate-500 mb-1 font-medium">Department</label>
-                      <select value={editingHierarchy.entity.departmentId} onChange={(e) => setEditingHierarchy({...editingHierarchy, entity: {...editingHierarchy.entity, departmentId: e.target.value}})} className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white">
-                        {departments.map((d: any) => <option key={d.id} value={d.id}>{d.name}</option>)}
+                      <select
+                        value={editingHierarchy.entity.departmentId}
+                        onChange={(e) => setEditingHierarchy({...editingHierarchy, entity: {...editingHierarchy.entity, departmentId: e.target.value}})}
+                        className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white cursor-pointer"
+                      >
+                        {departments.map((d: any) => (
+                          <option key={d.id} value={d.id}>{d.name} ({d.code})</option>
+                        ))}
                       </select>
                     </div>
                   </>
                 )}
+
+                {editingHierarchy.type === 'semesters' && (
+                  <div>
+                    <label className="block text-slate-500 mb-1 font-medium">Semester Number (1-8)</label>
+                    <input
+                      type="number"
+                      min="1"
+                      max="8"
+                      required
+                      value={editingHierarchy.entity.number || 1}
+                      onChange={(e) => setEditingHierarchy({...editingHierarchy, entity: {...editingHierarchy.entity, number: parseInt(e.target.value, 10)}})}
+                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white"
+                    />
+                  </div>
+                )}
+
                 {editingHierarchy.type === 'divisions' && (
                   <div>
-                    <label className="block text-slate-500 mb-1 font-medium">Study Year</label>
-                    <select value={editingHierarchy.entity.studyYearId} onChange={(e) => setEditingHierarchy({...editingHierarchy, entity: {...editingHierarchy.entity, studyYearId: e.target.value}})} className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white">
-                      {departments.flatMap((d: any) => d.studyYears || []).map((sy: any) => <option key={sy.id} value={sy.id}>{sy.name} ({sy.department?.code || ''})</option>)}
+                    <label className="block text-slate-500 mb-1 font-medium">Assigned Semester</label>
+                    <select
+                      value={editingHierarchy.entity.semesterId || ''}
+                      onChange={(e) => setEditingHierarchy({...editingHierarchy, entity: {...editingHierarchy.entity, semesterId: e.target.value}})}
+                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white cursor-pointer"
+                    >
+                      <option value="">No specific semester</option>
+                      {allSemesters.map((sem: any) => (
+                        <option key={sem.id} value={sem.id}>
+                          {sem.name} ({sem.studyYear?.name || 'Class'})
+                        </option>
+                      ))}
                     </select>
                   </div>
                 )}
+
                 {editingHierarchy.type === 'batches' && (
                   <div>
-                    <label className="block text-slate-500 mb-1 font-medium">Division</label>
-                    <select value={editingHierarchy.entity.divisionId} onChange={(e) => setEditingHierarchy({...editingHierarchy, entity: {...editingHierarchy.entity, divisionId: e.target.value}})} className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white">
-                      {departments.flatMap((d: any) => d.studyYears || []).flatMap((sy: any) => sy.divisions || []).map((div: any) => <option key={div.id} value={div.id}>{div.name} ({div.studyYear?.name || ''})</option>)}
+                    <label className="block text-slate-500 mb-1 font-medium">Assigned Division</label>
+                    <select
+                      value={editingHierarchy.entity.divisionId}
+                      onChange={(e) => setEditingHierarchy({...editingHierarchy, entity: {...editingHierarchy.entity, divisionId: e.target.value}})}
+                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white cursor-pointer"
+                    >
+                      {allDivisions.map((div: any) => (
+                        <option key={div.id} value={div.id}>
+                          {div.name}
+                        </option>
+                      ))}
                     </select>
                   </div>
                 )}
+
                 <div className="flex justify-end gap-2.5 pt-4 border-t border-slate-100">
                   <button type="button" onClick={() => setEditingHierarchy(null)} className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold cursor-pointer">Cancel</button>
                   <button type="submit" className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-xl text-xs cursor-pointer shadow-xs">Save Changes</button>
@@ -1260,8 +1693,9 @@ export default function AdminDashboard() {
                   { id: 'session', label: '1. Session' },
                   { id: 'department', label: '2. Department' },
                   { id: 'class', label: '3. Class' },
-                  { id: 'division', label: '4. Division' },
-                  { id: 'batch', label: '5. Batch' },
+                  { id: 'semester', label: '4. Semester' },
+                  { id: 'division', label: '5. Division' },
+                  { id: 'batch', label: '6. Batch' },
                 ].map((st) => (
                   <button
                     key={st.id}
@@ -1284,7 +1718,7 @@ export default function AdminDashboard() {
                       required
                       value={newSessionRange}
                       onChange={(e) => setNewSessionRange(e.target.value)}
-                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white"
+                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white cursor-pointer"
                     >
                       <option value="" disabled>Select Year Range</option>
                       <option value="2021-2022">2021-2022</option>
@@ -1298,6 +1732,20 @@ export default function AdminDashboard() {
                       <option value="2029-2030">2029-2030</option>
                     </select>
                   </div>
+
+                  <div className="flex items-center gap-2 pt-1">
+                    <input
+                      type="checkbox"
+                      id="isCurrentSessionCheck"
+                      checked={newSessionIsCurrent}
+                      onChange={(e) => setNewSessionIsCurrent(e.target.checked)}
+                      className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                    />
+                    <label htmlFor="isCurrentSessionCheck" className="text-slate-700 font-medium cursor-pointer">
+                      Set as current active academic session
+                    </label>
+                  </div>
+
                   <button type="submit" className="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-xl shadow-xs cursor-pointer">
                     Save Academic Session
                   </button>
@@ -1309,11 +1757,25 @@ export default function AdminDashboard() {
                 <form onSubmit={handleCreateDept} className="space-y-4 text-xs">
                   <div>
                     <label className="block text-slate-500 mb-1 font-medium">Department Code</label>
-                    <input type="text" required value={newDeptCode} onChange={(e) => setNewDeptCode(e.target.value)} placeholder="CSE-DS" className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white" />
+                    <input
+                      type="text"
+                      required
+                      value={newDeptCode}
+                      onChange={(e) => setNewDeptCode(e.target.value)}
+                      placeholder="e.g. CSE-DS"
+                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white"
+                    />
                   </div>
                   <div>
                     <label className="block text-slate-500 mb-1 font-medium">Department Name</label>
-                    <input type="text" required value={newDeptName} onChange={(e) => setNewDeptName(e.target.value)} placeholder="Computer Science & Engineering" className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white" />
+                    <input
+                      type="text"
+                      required
+                      value={newDeptName}
+                      onChange={(e) => setNewDeptName(e.target.value)}
+                      placeholder="e.g. Computer Science & Engineering (Data Science)"
+                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white"
+                    />
                   </div>
                   <button type="submit" className="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-xl shadow-xs cursor-pointer">
                     Save Department
@@ -1325,40 +1787,326 @@ export default function AdminDashboard() {
               {configSubTab === 'class' && (
                 <form onSubmit={handleCreateStudyYear} className="space-y-4 text-xs">
                   <div>
-                    <label className="block text-slate-500 mb-1 font-medium">Class / Study Year</label>
-                    <select value={syName} onChange={(e) => setSyName(e.target.value)} className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white">
-                      <option value="FY">FY (First Year)</option>
-                      <option value="SY">SY (Second Year)</option>
-                      <option value="TY">TY (Third Year)</option>
-                      <option value="Final Year">Final Year</option>
+                    <label className="block text-slate-500 mb-1 font-medium">Target Academic Session</label>
+                    <select
+                      value={sySessionId || selectedSessionId || sessions[0]?.id || ''}
+                      onChange={(e) => setSySessionId(e.target.value)}
+                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white cursor-pointer"
+                    >
+                      {sessions.map((s) => (
+                        <option key={s.id} value={s.id}>{s.yearRange} {s.isCurrent ? '(Active)' : ''}</option>
+                      ))}
                     </select>
                   </div>
+
+                  <div>
+                    <label className="block text-slate-500 mb-1 font-medium">Department</label>
+                    <select
+                      value={syDeptId || departments[0]?.id || ''}
+                      onChange={(e) => setSyDeptId(e.target.value)}
+                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white cursor-pointer"
+                    >
+                      {departments.map((d) => (
+                        <option key={d.id} value={d.id}>{d.name} ({d.code})</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-slate-500 mb-1 font-medium">Class / Study Year</label>
+                    <select
+                      value={syName}
+                      onChange={(e) => setSyName(e.target.value)}
+                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white cursor-pointer"
+                    >
+                      <option value="FY">FY (First Year - Sem 1 & 2)</option>
+                      <option value="SY">SY (Second Year - Sem 3 & 4)</option>
+                      <option value="TY">TY (Third Year - Sem 5 & 6)</option>
+                      <option value="Final Year">Final Year (Sem 7 & 8)</option>
+                    </select>
+                    <p className="text-[11px] text-slate-400 mt-1">
+                      Standard semesters will automatically be provisioned for this class.
+                    </p>
+                  </div>
+
                   <button type="submit" className="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-xl shadow-xs cursor-pointer">
                     Save Class
                   </button>
                 </form>
               )}
 
-              {/* Sub-form 4: Division */}
+              {/* Sub-form 4: Semester */}
+              {configSubTab === 'semester' && (
+                <form onSubmit={handleCreateSemester} className="space-y-4 text-xs">
+                  <div>
+                    <label className="block text-slate-500 mb-1 font-medium">Department</label>
+                    <select
+                      value={semDeptId || departments[0]?.id || ''}
+                      onChange={(e) => {
+                        setSemDeptId(e.target.value);
+                        const selDept = departments.find((d) => d.id === e.target.value);
+                        if (selDept?.studyYears?.length > 0) setSemStudyYearId(selDept.studyYears[0].id);
+                      }}
+                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white cursor-pointer"
+                    >
+                      {departments.map((d) => (
+                        <option key={d.id} value={d.id}>{d.name} ({d.code})</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-slate-500 mb-1 font-medium">Class / Study Year</label>
+                    <select
+                      value={semStudyYearId}
+                      onChange={(e) => setSemStudyYearId(e.target.value)}
+                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white cursor-pointer"
+                    >
+                      {(() => {
+                        const curDept = departments.find((d) => d.id === (semDeptId || departments[0]?.id));
+                        const syList = curDept?.studyYears || [];
+                        if (syList.length === 0) return <option value="">No classes in this department</option>;
+                        return syList.map((sy: any) => (
+                          <option key={sy.id} value={sy.id}>{sy.name}</option>
+                        ));
+                      })()}
+                    </select>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-slate-500 mb-1 font-medium">Semester Number</label>
+                      <select
+                        value={semNumber}
+                        onChange={(e) => {
+                          setSemNumber(e.target.value);
+                          setSemName(`Semester ${e.target.value}`);
+                        }}
+                        className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white cursor-pointer"
+                      >
+                        {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
+                          <option key={n} value={n}>Semester {n}</option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-slate-500 mb-1 font-medium">Semester Label</label>
+                      <input
+                        type="text"
+                        required
+                        value={semName}
+                        onChange={(e) => setSemName(e.target.value)}
+                        placeholder="e.g. Semester 3"
+                        className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white"
+                      />
+                    </div>
+                  </div>
+
+                  <button type="submit" className="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-xl shadow-xs cursor-pointer">
+                    Save Semester
+                  </button>
+                </form>
+              )}
+
+              {/* Sub-form 5: Division */}
               {configSubTab === 'division' && (
                 <form onSubmit={handleCreateDivision} className="space-y-4 text-xs">
                   <div>
-                    <label className="block text-slate-500 mb-1 font-medium">Division Name</label>
-                    <input type="text" required value={divName} onChange={(e) => setDivName(e.target.value)} placeholder="Division D" className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white" />
+                    <label className="block text-slate-500 mb-1 font-medium">Department</label>
+                    <select
+                      value={divDeptId || departments[0]?.id || ''}
+                      onChange={(e) => {
+                        setDivDeptId(e.target.value);
+                        const selDept = departments.find((d) => d.id === e.target.value);
+                        if (selDept?.studyYears?.length > 0) {
+                          setDivSyId(selDept.studyYears[0].id);
+                          if (selDept.studyYears[0].semesters?.length > 0) {
+                            setDivSemId(selDept.studyYears[0].semesters[0].id);
+                          }
+                        }
+                      }}
+                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white cursor-pointer"
+                    >
+                      {departments.map((d) => (
+                        <option key={d.id} value={d.id}>{d.name} ({d.code})</option>
+                      ))}
+                    </select>
                   </div>
+
+                  <div>
+                    <label className="block text-slate-500 mb-1 font-medium">Class / Study Year</label>
+                    <select
+                      value={divSyId}
+                      onChange={(e) => {
+                        setDivSyId(e.target.value);
+                        const curDept = departments.find((d) => d.id === (divDeptId || departments[0]?.id));
+                        const selSy = curDept?.studyYears?.find((s: any) => s.id === e.target.value);
+                        if (selSy?.semesters?.length > 0) setDivSemId(selSy.semesters[0].id);
+                      }}
+                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white cursor-pointer"
+                    >
+                      {(() => {
+                        const curDept = departments.find((d) => d.id === (divDeptId || departments[0]?.id));
+                        const syList = curDept?.studyYears || [];
+                        if (syList.length === 0) return <option value="">No classes configured</option>;
+                        return syList.map((sy: any) => (
+                          <option key={sy.id} value={sy.id}>{sy.name}</option>
+                        ));
+                      })()}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-slate-500 mb-1 font-medium">Semester</label>
+                    <select
+                      value={divSemId}
+                      onChange={(e) => setDivSemId(e.target.value)}
+                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white cursor-pointer"
+                    >
+                      {(() => {
+                        const curDept = departments.find((d) => d.id === (divDeptId || departments[0]?.id));
+                        const curSy = curDept?.studyYears?.find((s: any) => s.id === divSyId) || curDept?.studyYears?.[0];
+                        const semList = curSy?.semesters || [];
+                        if (semList.length === 0) return <option value="">No semesters in this class</option>;
+                        return semList.map((s: any) => (
+                          <option key={s.id} value={s.id}>{s.name || `Semester ${s.number}`}</option>
+                        ));
+                      })()}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-slate-500 mb-1 font-medium">Division Name</label>
+                    <input
+                      type="text"
+                      required
+                      value={divName}
+                      onChange={(e) => setDivName(e.target.value)}
+                      placeholder="e.g. Division A or Division D"
+                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white"
+                    />
+                  </div>
+
                   <button type="submit" className="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-xl shadow-xs cursor-pointer">
                     Save Division
                   </button>
                 </form>
               )}
 
-              {/* Sub-form 5: Batch */}
+              {/* Sub-form 6: Batch */}
               {configSubTab === 'batch' && (
                 <form onSubmit={handleCreateBatch} className="space-y-4 text-xs">
                   <div>
-                    <label className="block text-slate-500 mb-1 font-medium">Batch Name</label>
-                    <input type="text" required value={batchName} onChange={(e) => setBatchName(e.target.value)} placeholder="Batch 1" className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white" />
+                    <label className="block text-slate-500 mb-1 font-medium">Department</label>
+                    <select
+                      value={batchDeptId || departments[0]?.id || ''}
+                      onChange={(e) => {
+                        setBatchDeptId(e.target.value);
+                        const selDept = departments.find((d) => d.id === e.target.value);
+                        if (selDept?.studyYears?.length > 0) {
+                          setBatchSyId(selDept.studyYears[0].id);
+                          if (selDept.studyYears[0].semesters?.length > 0) {
+                            setBatchSemId(selDept.studyYears[0].semesters[0].id);
+                            if (selDept.studyYears[0].semesters[0].divisions?.length > 0) {
+                              setBatchDivId(selDept.studyYears[0].semesters[0].divisions[0].id);
+                            }
+                          }
+                        }
+                      }}
+                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white cursor-pointer"
+                    >
+                      {departments.map((d) => (
+                        <option key={d.id} value={d.id}>{d.name} ({d.code})</option>
+                      ))}
+                    </select>
                   </div>
+
+                  <div>
+                    <label className="block text-slate-500 mb-1 font-medium">Class / Study Year</label>
+                    <select
+                      value={batchSyId}
+                      onChange={(e) => {
+                        setBatchSyId(e.target.value);
+                        const curDept = departments.find((d) => d.id === (batchDeptId || departments[0]?.id));
+                        const selSy = curDept?.studyYears?.find((s: any) => s.id === e.target.value);
+                        if (selSy?.semesters?.length > 0) {
+                          setBatchSemId(selSy.semesters[0].id);
+                          if (selSy.semesters[0].divisions?.length > 0) {
+                            setBatchDivId(selSy.semesters[0].divisions[0].id);
+                          }
+                        }
+                      }}
+                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white cursor-pointer"
+                    >
+                      {(() => {
+                        const curDept = departments.find((d) => d.id === (batchDeptId || departments[0]?.id));
+                        const syList = curDept?.studyYears || [];
+                        if (syList.length === 0) return <option value="">No classes configured</option>;
+                        return syList.map((sy: any) => (
+                          <option key={sy.id} value={sy.id}>{sy.name}</option>
+                        ));
+                      })()}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-slate-500 mb-1 font-medium">Semester</label>
+                    <select
+                      value={batchSemId}
+                      onChange={(e) => {
+                        setBatchSemId(e.target.value);
+                        const curDept = departments.find((d) => d.id === (batchDeptId || departments[0]?.id));
+                        const curSy = curDept?.studyYears?.find((s: any) => s.id === batchSyId) || curDept?.studyYears?.[0];
+                        const selSem = curSy?.semesters?.find((s: any) => s.id === e.target.value);
+                        if (selSem?.divisions?.length > 0) setBatchDivId(selSem.divisions[0].id);
+                      }}
+                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white cursor-pointer"
+                    >
+                      {(() => {
+                        const curDept = departments.find((d) => d.id === (batchDeptId || departments[0]?.id));
+                        const curSy = curDept?.studyYears?.find((s: any) => s.id === batchSyId) || curDept?.studyYears?.[0];
+                        const semList = curSy?.semesters || [];
+                        if (semList.length === 0) return <option value="">No semesters in this class</option>;
+                        return semList.map((s: any) => (
+                          <option key={s.id} value={s.id}>{s.name || `Semester ${s.number}`}</option>
+                        ));
+                      })()}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-slate-500 mb-1 font-medium">Target Division</label>
+                    <select
+                      value={batchDivId}
+                      onChange={(e) => setBatchDivId(e.target.value)}
+                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white cursor-pointer"
+                    >
+                      {(() => {
+                        const curDept = departments.find((d) => d.id === (batchDeptId || departments[0]?.id));
+                        const curSy = curDept?.studyYears?.find((s: any) => s.id === batchSyId) || curDept?.studyYears?.[0];
+                        const curSem = curSy?.semesters?.find((s: any) => s.id === batchSemId) || curSy?.semesters?.[0];
+                        const divList = curSem?.divisions || curSy?.divisions || [];
+                        if (divList.length === 0) return <option value="">No divisions found</option>;
+                        return divList.map((div: any) => (
+                          <option key={div.id} value={div.id}>{div.name}</option>
+                        ));
+                      })()}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-slate-500 mb-1 font-medium">Batch Name</label>
+                    <input
+                      type="text"
+                      required
+                      value={batchName}
+                      onChange={(e) => setBatchName(e.target.value)}
+                      placeholder="e.g. Batch 1 or D1"
+                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white"
+                    />
+                  </div>
+
                   <button type="submit" className="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-xl shadow-xs cursor-pointer">
                     Save Batch
                   </button>
@@ -1834,7 +2582,16 @@ export default function AdminDashboard() {
                   <label className="block text-slate-600 font-semibold mb-1">Class / Study Year</label>
                   <select
                     value={subjStudyYearId}
-                    onChange={(e) => setSubjStudyYearId(e.target.value)}
+                    onChange={(e) => {
+                      setSubjStudyYearId(e.target.value);
+                      const currentDept = departments.find((d) => d.id === (subjDeptId || departments[0]?.id));
+                      const selSy = currentDept?.studyYears?.find((s: any) => s.id === e.target.value);
+                      if (selSy?.semesters?.length > 0) {
+                        setSubjSemesterId(selSy.semesters[0].id);
+                      } else {
+                        setSubjSemesterId('');
+                      }
+                    }}
                     className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-medium cursor-pointer focus:bg-white"
                   >
                     {(() => {
@@ -1845,7 +2602,28 @@ export default function AdminDashboard() {
                       }
                       return syList.map((sy: any) => (
                         <option key={sy.id} value={sy.id}>
-                          {sy.name} ({sy.divisions?.length || 0} Divisions)
+                          {sy.name} ({sy.semesters?.length || 0} Semesters)
+                        </option>
+                      ));
+                    })()}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-slate-600 font-semibold mb-1">Semester (Optional)</label>
+                  <select
+                    value={subjSemesterId}
+                    onChange={(e) => setSubjSemesterId(e.target.value)}
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-medium cursor-pointer focus:bg-white"
+                  >
+                    <option value="">Select Semester</option>
+                    {(() => {
+                      const currentDept = departments.find((d) => d.id === (subjDeptId || departments[0]?.id));
+                      const currentSy = currentDept?.studyYears?.find((sy: any) => sy.id === subjStudyYearId) || currentDept?.studyYears?.[0];
+                      const semList = currentSy?.semesters || [];
+                      return semList.map((sem: any) => (
+                        <option key={sem.id} value={sem.id}>
+                          {sem.name || `Semester ${sem.number}`}
                         </option>
                       ));
                     })()}

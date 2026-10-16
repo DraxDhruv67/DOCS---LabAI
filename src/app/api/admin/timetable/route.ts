@@ -67,15 +67,21 @@ export async function POST(request: Request) {
       include: {
         division: {
           include: {
-            studyYear: true
-          }
-        }
-      }
+            studyYear: true,
+            semester: {
+              include: {
+                studyYear: true,
+              },
+            },
+          },
+        },
+      },
     });
     if (batchInfo) {
       finalDivisionId = batchInfo.divisionId;
-      finalStudyYearId = batchInfo.division.studyYearId;
-      finalDeptId = batchInfo.division.studyYear.departmentId;
+      const sy = batchInfo.division.studyYear || batchInfo.division.semester?.studyYear;
+      finalStudyYearId = sy?.id || batchInfo.division.studyYearId || '';
+      finalDeptId = sy?.departmentId || departmentId || '';
     }
   }
 

@@ -13,6 +13,7 @@ export async function GET() {
     include: {
       department: { select: { id: true, name: true, code: true } },
       studyYear: { select: { id: true, name: true } },
+      semester: { select: { id: true, name: true, number: true } },
       rubric: true,
       facultyAllocations: {
         include: {
@@ -33,7 +34,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const { code, name, departmentId, studyYearId, rubricId } = await request.json();
+    const { code, name, departmentId, studyYearId, semesterId, rubricId } = await request.json();
 
     if (!code || !name) {
       return NextResponse.json({ error: 'Course code and name are required' }, { status: 400 });
@@ -58,8 +59,19 @@ export async function POST(request: Request) {
       }
     }
 
-    // 2. Resolve StudyYear
+    // 2. Resolve StudyYear & Semester
     let finalStudyYearId = studyYearId;
+    let finalSemesterId = semesterId;
+
+    if (finalSemesterId) {
+      const sem = await prisma.semester.findUnique({ where: { id: finalSemesterId } });
+      if (sem) {
+        finalStudyYearId = sem.studyYearId;
+      } else {
+        finalSemesterId = null;
+      }
+    }
+
     if (finalStudyYearId) {
       const syExists = await prisma.studyYear.findUnique({ where: { id: finalStudyYearId } });
       if (!syExists) finalStudyYearId = null;
@@ -87,10 +99,24 @@ export async function POST(request: Request) {
             name: 'SY',
             departmentId: finalDeptId,
             academicSessionId: session.id,
+            semesters: {
+              create: [
+                { number: 3, name: 'Semester 3' },
+                { number: 4, name: 'Semester 4' },
+              ],
+            },
           },
         });
         finalStudyYearId = newSy.id;
       }
+    }
+
+    if (!finalSemesterId && finalStudyYearId) {
+      const defaultSem = await prisma.semester.findFirst({
+        where: { studyYearId: finalStudyYearId },
+        orderBy: { number: 'asc' },
+      });
+      if (defaultSem) finalSemesterId = defaultSem.id;
     }
 
     // 3. Create or Update Subject
@@ -108,11 +134,13 @@ export async function POST(request: Request) {
         data: {
           name: name.trim(),
           studyYearId: finalStudyYearId,
+          semesterId: finalSemesterId || null,
           rubricId: rubricId || undefined,
         },
         include: {
           department: true,
           studyYear: true,
+          semester: true,
           rubric: true,
         },
       });
@@ -123,11 +151,13 @@ export async function POST(request: Request) {
           name: name.trim(),
           departmentId: finalDeptId,
           studyYearId: finalStudyYearId,
+          semesterId: finalSemesterId || null,
           rubricId: rubricId || null,
         },
         include: {
           department: true,
           studyYear: true,
+          semester: true,
           rubric: true,
         },
       });

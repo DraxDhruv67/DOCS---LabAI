@@ -69,3 +69,23 @@ export async function PUT(request: Request) {
 
   return NextResponse.json({ session });
 }
+
+export async function DELETE(request: Request) {
+  const user = await getCurrentUser();
+  if (!user || user.role !== 'ADMIN') {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  const { searchParams } = new URL(request.url);
+  const id = searchParams.get('id');
+
+  if (!id) {
+    return NextResponse.json({ error: 'Session ID is required' }, { status: 400 });
+  }
+
+  await prisma.academicSession.delete({
+    where: { id },
+  });
+
+  return NextResponse.json({ success: true });
+}

@@ -14,11 +14,32 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Name, Academic Session, and Department are required' }, { status: 400 });
   }
 
+  const yearSemesterMap: Record<string, { num: number; name: string }[]> = {
+    FY: [{ num: 1, name: 'Semester 1' }, { num: 2, name: 'Semester 2' }],
+    SY: [{ num: 3, name: 'Semester 3' }, { num: 4, name: 'Semester 4' }],
+    TY: [{ num: 5, name: 'Semester 5' }, { num: 6, name: 'Semester 6' }],
+    'Final Year': [{ num: 7, name: 'Semester 7' }, { num: 8, name: 'Semester 8' }],
+  };
+
+  const semDefs = yearSemesterMap[name.trim()] || [
+    { num: 1, name: 'Semester 1' },
+    { num: 2, name: 'Semester 2' },
+  ];
+
   const studyYear = await prisma.studyYear.create({
     data: {
       name: name.trim(),
       academicSessionId,
       departmentId,
+      semesters: {
+        create: semDefs.map((s) => ({
+          number: s.num,
+          name: s.name,
+        })),
+      },
+    },
+    include: {
+      semesters: true,
     },
   });
 

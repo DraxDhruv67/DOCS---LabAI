@@ -13,9 +13,24 @@ export async function GET() {
     include: {
       studyYears: {
         include: {
+          semesters: {
+            orderBy: { number: 'asc' },
+            include: {
+              divisions: {
+                include: { batches: true },
+              },
+              subjects: true,
+            },
+          },
           divisions: {
             include: { batches: true },
           },
+        },
+      },
+      subjects: {
+        include: {
+          semester: true,
+          studyYear: true,
         },
       },
       _count: { select: { users: true, subjects: true } },
