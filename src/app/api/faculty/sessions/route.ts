@@ -37,6 +37,16 @@ export async function GET(request: Request) {
       },
       batch: { select: { id: true, name: true, division: { select: { id: true, name: true } } } },
       faculty: { select: { id: true, name: true, email: true } },
+      sessionEntries: {
+        select: {
+          id: true,
+          joinedAt: true,
+          student: {
+            select: { id: true, name: true, email: true, rollNo: true },
+          },
+        },
+        orderBy: { joinedAt: 'desc' },
+      },
       _count: { select: { sessionEntries: true, submissions: true } },
     },
     orderBy: { startTime: 'desc' },

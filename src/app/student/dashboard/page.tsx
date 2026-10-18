@@ -30,19 +30,26 @@ import {
   Maximize2,
   Minimize2,
   ShieldAlert,
+  CalendarCheck,
+  User,
+  TrendingUp,
+  BarChart2,
+  AlertCircle,
 } from 'lucide-react';
 
 export default function StudentDashboard() {
   const studentTabs = [
     { id: 'sessions', label: 'Practical Lab Sessions', icon: Clock },
+    { id: 'attendance', label: 'My Lab Attendance', icon: CalendarCheck },
     { id: 'experiments', label: 'Course Experiments', icon: FileText },
     { id: 'timetable', label: 'Timetable Schedule', icon: Calendar },
     { id: 'assignments', label: 'Course Assignments', icon: Upload },
     { id: 'ai', label: 'Academic AI Assistant', icon: Sparkles },
+    { id: 'profile', label: 'Student Profile', icon: User },
   ];
 
   const [user, setUser] = useState<any>(null);
-  const [activeTab, setActiveTab] = useState<'sessions' | 'experiments' | 'timetable' | 'assignments' | 'ai'>(
+  const [activeTab, setActiveTab] = useState<'sessions' | 'experiments' | 'timetable' | 'assignments' | 'ai' | 'attendance' | 'profile'>(
     'sessions'
   );
 
@@ -141,6 +148,84 @@ export default function StudentDashboard() {
     { sender: 'ai', text: 'Hello! I am your DOCS AI academic assistant. Ask for algorithm clarifications, logic debugging, or syntax suggestions.' },
   ]);
   const [aiLoading, setAiLoading] = useState(false);
+
+  // Attendance state
+  const [attendanceData, setAttendanceData] = useState<any>(null);
+  const [loadingAttendance, setLoadingAttendance] = useState(false);
+
+  // Profile states
+  const [profileData, setProfileData] = useState<any>(null);
+  const [profileName, setProfileName] = useState('');
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [profileMsg, setProfileMsg] = useState<{ success?: boolean; text: string } | null>(null);
+  const [profileSaving, setProfileSaving] = useState(false);
+
+  // Fetch attendance when attendance tab is selected
+  useEffect(() => {
+    if (activeTab === 'attendance') {
+      setLoadingAttendance(true);
+      fetch('/api/attendance')
+        .then((res) => res.json())
+        .then((d) => {
+          if (d.role === 'STUDENT') {
+            setAttendanceData(d);
+          }
+        })
+        .finally(() => setLoadingAttendance(false));
+    }
+  }, [activeTab]);
+
+  // Fetch profile when profile tab is selected
+  useEffect(() => {
+    if (activeTab === 'profile') {
+      fetchStudentProfile();
+    }
+  }, [activeTab]);
+
+  const fetchStudentProfile = () => {
+    fetch('/api/users/profile')
+      .then((res) => res.json())
+      .then((d) => {
+        if (d.user) {
+          setProfileData(d);
+          setProfileName(d.user.name);
+        }
+      });
+  };
+
+  const handleUpdateStudentProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setProfileMsg(null);
+    if (newPassword && newPassword !== confirmPassword) {
+      setProfileMsg({ success: false, text: 'New passwords do not match' });
+      return;
+    }
+    setProfileSaving(true);
+    try {
+      const res = await fetch('/api/users/profile', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: profileName,
+          currentPassword: currentPassword || undefined,
+          newPassword: newPassword || undefined,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to update profile');
+      setProfileMsg({ success: true, text: 'Profile updated successfully!' });
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      fetchStudentProfile();
+    } catch (err: any) {
+      setProfileMsg({ success: false, text: err.message || 'Error updating profile' });
+    } finally {
+      setProfileSaving(false);
+    }
+  };
 
   useEffect(() => {
     fetch('/api/auth/me')
@@ -976,6 +1061,334 @@ export default function StudentDashboard() {
                 >
                   {aiLoading ? 'Thinking...' : 'Send'}
                 </button>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* TAB: MY LAB ATTENDANCE (SUBJECT-WISE) */}
+        {activeTab === 'attendance' && (
+          <div className="space-y-6">
+            <div>
+              <h2 className="text-lg font-bold tracking-tight text-slate-900 flex items-center gap-2">
+                <CalendarCheck className="w-5 h-5 text-indigo-600" /> My Lab Attendance
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Track your practical lab attendance subject-wise and monitor your exam eligibility status.
+              </p>
+            </div>
+
+            {/* Overall Attendance Summary Banner */}
+            <div className="bg-white border border-slate-200/90 rounded-3xl p-6 sm:p-7 shadow-2xs">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+                <div className="space-y-2">
+                  <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                    Cumulative Attendance Standing
+                  </div>
+                  <div className="flex items-baseline gap-3">
+                    <span className={`text-4xl font-extrabold tracking-tight ${
+                      (attendanceData?.overallPercentage || 0) >= 75 ? 'text-emerald-600' : 'text-rose-600'
+                    }`}>
+                      {attendanceData?.overallPercentage || 0}%
+                    </span>
+                    <span className={`px-3 py-1 rounded-full text-xs font-bold border ${
+                      (attendanceData?.overallPercentage || 0) >= 75
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        : 'bg-rose-50 text-rose-700 border-rose-200'
+                    }`}>
+                      {(attendanceData?.overallPercentage || 0) >= 75 ? 'Eligible for End-Sem Practical Exam' : 'Short Attendance Warning (<75%)'}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 max-w-xl">
+                    {(attendanceData?.overallPercentage || 0) >= 75
+                      ? 'You meet the mandatory 75% practical lab attendance requirement across your enrolled semester courses.'
+                      : 'Your cumulative attendance is currently below the mandatory 75% threshold. Please attend upcoming practical sessions to regain exam eligibility.'}
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 min-w-[220px]">
+                  <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 text-center">
+                    <div className="text-[10px] text-slate-400 font-semibold uppercase">Enrolled Labs</div>
+                    <div className="text-xl font-bold text-slate-900 mt-0.5">
+                      {attendanceData?.subjects?.length || 0}
+                    </div>
+                  </div>
+                  <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 text-center">
+                    <div className="text-[10px] text-slate-400 font-semibold uppercase">Min Criteria</div>
+                    <div className="text-xl font-bold text-slate-900 mt-0.5">75%</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Subject-Wise Cards */}
+            <div className="space-y-4">
+              <h3 className="text-sm font-bold text-slate-900">Enrolled Course Breakdowns</h3>
+
+              {(!attendanceData?.subjects || attendanceData.subjects.length === 0) ? (
+                <div className="p-12 text-center bg-white border border-slate-200/90 rounded-2xl text-slate-400 text-xs">
+                  {loadingAttendance ? 'Loading attendance records...' : 'No enrolled courses found for your allocated batch.'}
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  {attendanceData.subjects.map((subj: any) => (
+                    <div
+                      key={subj.id}
+                      className="bg-white border border-slate-200/90 rounded-2xl p-6 space-y-4 shadow-2xs hover:shadow-md transition-all"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="px-2.5 py-0.5 bg-indigo-50 border border-indigo-200/80 text-indigo-700 text-xs font-mono font-bold rounded-lg">
+                              {subj.code}
+                            </span>
+                            {subj.semesterName && (
+                              <span className="text-[10px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">
+                                {subj.semesterName}
+                              </span>
+                            )}
+                          </div>
+                          <h4 className="text-base font-bold text-slate-900 mt-2">{subj.name}</h4>
+                          <div className="text-xs text-slate-500 mt-0.5">Instructor: {subj.facultyName || 'Department Faculty'}</div>
+                        </div>
+
+                        <span
+                          className={`px-2.5 py-1 rounded-full text-[10px] font-bold border shrink-0 ${
+                            subj.isEligible
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              : 'bg-rose-50 text-rose-700 border-rose-200'
+                          }`}
+                        >
+                          {subj.isEligible ? 'Eligible' : 'Below 75%'}
+                        </span>
+                      </div>
+
+                      {/* Progress bar */}
+                      <div className="space-y-1.5 pt-2 border-t border-slate-100">
+                        <div className="flex justify-between items-center text-xs">
+                          <span className="text-slate-500 font-medium">Attended Labs:</span>
+                          <span className="font-bold text-slate-900">
+                            {subj.attendedLabs} / {subj.totalLabs} ({subj.percentage}%)
+                          </span>
+                        </div>
+                        <div className="h-2.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200/80">
+                          <div
+                            className={`h-full rounded-full transition-all duration-300 ${
+                              subj.percentage >= 75
+                                ? 'bg-emerald-500'
+                                : subj.percentage >= 60
+                                ? 'bg-amber-500'
+                                : 'bg-rose-500'
+                            }`}
+                            style={{ width: `${Math.min(100, subj.percentage)}%` }}
+                          />
+                        </div>
+                      </div>
+
+                      {/* Session history preview */}
+                      <div className="pt-2">
+                        <div className="text-[11px] font-semibold text-slate-700 mb-2">Conducted Session History:</div>
+                        {(!subj.sessions || subj.sessions.length === 0) ? (
+                          <div className="text-[11px] text-slate-400 italic">No lab sessions conducted yet.</div>
+                        ) : (
+                          <div className="max-h-36 overflow-y-auto space-y-1.5 pr-1 text-[11px]">
+                            {subj.sessions.map((sess: any, sIdx: number) => (
+                              <div
+                                key={sIdx}
+                                className="p-2 bg-slate-50 border border-slate-200/60 rounded-xl flex items-center justify-between"
+                              >
+                                <div>
+                                  <div className="font-medium text-slate-800">{sess.experimentTitle}</div>
+                                  <div className="text-[10px] text-slate-400">
+                                    {new Date(sess.date).toLocaleDateString([], { month: 'short', day: 'numeric' })}
+                                  </div>
+                                </div>
+                                <span
+                                  className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
+                                    sess.status === 'PRESENT'
+                                      ? 'bg-emerald-100 text-emerald-800'
+                                      : 'bg-rose-100 text-rose-800'
+                                  }`}
+                                >
+                                  {sess.status}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* TAB: STUDENT PROFILE */}
+        {activeTab === 'profile' && (
+          <div className="space-y-6 max-w-4xl">
+            <div>
+              <h2 className="text-lg font-bold tracking-tight text-slate-900 flex items-center gap-2">
+                <User className="w-5 h-5 text-indigo-600" /> Student Profile & Identity
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                View your registered enrollment details, academic batch, and manage your account security credentials.
+              </p>
+            </div>
+
+            {/* Student ID Card */}
+            <div className="bg-white border border-slate-200/90 rounded-3xl p-6 sm:p-7 shadow-2xs space-y-6">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-6 border-b border-slate-100">
+                <div className="flex items-center gap-4">
+                  <div className="w-16 h-16 rounded-2xl bg-indigo-600 text-white font-bold text-2xl flex items-center justify-center shadow-md">
+                    {user?.name ? user.name[0].toUpperCase() : 'S'}
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-bold text-slate-900">{profileData?.user?.name || user?.name}</h3>
+                    <div className="text-xs text-slate-500 mt-0.5">{profileData?.user?.email || user?.email}</div>
+                    <div className="mt-2 flex items-center gap-2">
+                      <span className="px-2.5 py-0.5 bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-full text-[10px] font-bold">
+                        STUDENT
+                      </span>
+                      {profileData?.user?.rollNo && (
+                        <span className="px-2 py-0.5 bg-slate-100 text-slate-800 border border-slate-200 rounded-md text-[10px] font-mono font-bold">
+                          ROLL: {profileData.user.rollNo}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 text-center w-full sm:w-auto">
+                  <div className="p-3 bg-slate-50 border border-slate-200/80 rounded-xl min-w-[90px]">
+                    <div className="text-[10px] text-slate-400 font-semibold uppercase">Attempts</div>
+                    <div className="text-base font-bold text-slate-900 mt-0.5">{profileData?.stats?.totalAttempts || 0}</div>
+                  </div>
+                  <div className="p-3 bg-slate-50 border border-slate-200/80 rounded-xl min-w-[90px]">
+                    <div className="text-[10px] text-slate-400 font-semibold uppercase">Labs Attended</div>
+                    <div className="text-base font-bold text-emerald-600 mt-0.5">{profileData?.stats?.attendedSessions || 0}</div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Enrollment Hierarchy Information */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+                <div className="p-4 bg-slate-50 border border-slate-200/70 rounded-2xl space-y-1">
+                  <div className="text-slate-400 font-semibold uppercase text-[10px]">Department</div>
+                  <div className="font-bold text-slate-900 text-sm">
+                    {profileData?.user?.department?.name || 'Computer Science & Engineering'}
+                  </div>
+                  <div className="text-slate-500 text-[11px]">
+                    Code: {profileData?.user?.department?.code || 'CSE'}
+                  </div>
+                </div>
+
+                <div className="p-4 bg-slate-50 border border-slate-200/70 rounded-2xl space-y-1">
+                  <div className="text-slate-400 font-semibold uppercase text-[10px]">Academic Year & Class</div>
+                  <div className="font-bold text-slate-900 text-sm">
+                    {profileData?.user?.batch?.division?.studyYear || 'Third Year (TY)'}
+                  </div>
+                  <div className="text-slate-500 text-[11px]">
+                    {profileData?.user?.batch?.division?.semester || 'Semester 5'}
+                  </div>
+                </div>
+
+                <div className="p-4 bg-slate-50 border border-slate-200/70 rounded-2xl space-y-1">
+                  <div className="text-slate-400 font-semibold uppercase text-[10px]">Division & Batch</div>
+                  <div className="font-bold text-slate-900 text-sm">
+                    {profileData?.user?.batch?.division?.name ? `${profileData.user.batch.division.name} • ` : ''}
+                    {profileData?.user?.batch?.name || 'Batch 1'}
+                  </div>
+                  <div className="text-slate-500 text-[11px]">Assigned Lab Cohort</div>
+                </div>
+              </div>
+
+              {/* Security & Password Change */}
+              <form onSubmit={handleUpdateStudentProfile} className="space-y-4 pt-4 border-t border-slate-100">
+                <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+                  <Lock className="w-3.5 h-3.5 text-indigo-600" /> Account Security & Password
+                </h4>
+
+                {profileMsg && (
+                  <div
+                    className={`p-3 rounded-xl border text-xs ${
+                      profileMsg.success
+                        ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                        : 'bg-rose-50 border-rose-200 text-rose-800'
+                    }`}
+                  >
+                    {profileMsg.text}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-slate-500 mb-1 font-medium text-xs">Display Name</label>
+                    <input
+                      type="text"
+                      required
+                      value={profileName}
+                      onChange={(e) => setProfileName(e.target.value)}
+                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-indigo-600"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-slate-500 mb-1 font-medium text-xs">Roll Number</label>
+                    <input
+                      type="text"
+                      disabled
+                      value={profileData?.user?.rollNo || user?.rollNo || 'N/A'}
+                      className="w-full px-3.5 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-xs text-slate-500 cursor-not-allowed font-mono"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+                  <div>
+                    <label className="block text-slate-500 mb-1 font-medium text-xs">Current Password</label>
+                    <input
+                      type="password"
+                      placeholder="Current password"
+                      value={currentPassword}
+                      onChange={(e) => setCurrentPassword(e.target.value)}
+                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-indigo-600"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-slate-500 mb-1 font-medium text-xs">New Password</label>
+                    <input
+                      type="password"
+                      placeholder="Min 6 characters"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-indigo-600"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-slate-500 mb-1 font-medium text-xs">Confirm New Password</label>
+                    <input
+                      type="password"
+                      placeholder="Repeat new password"
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-indigo-600"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex justify-end pt-3">
+                  <button
+                    type="submit"
+                    disabled={profileSaving}
+                    className="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white rounded-xl text-xs font-semibold shadow-xs flex items-center gap-2 cursor-pointer"
+                  >
+                    {profileSaving ? 'Saving Changes...' : 'Update Password & Profile'}
+                  </button>
+                </div>
               </form>
             </div>
           </div>

@@ -19,16 +19,21 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Practical session not found' }, { status: 404 });
   }
 
-  const entry = await prisma.sessionEntry.upsert({
+  let entry = await prisma.sessionEntry.findFirst({
     where: {
-      id: `${sessionId}_${user.id}`, // synthetic fallback match or unique check
-    },
-    update: {},
-    create: {
       sessionId,
       studentId: user.id,
     },
   });
+
+  if (!entry) {
+    entry = await prisma.sessionEntry.create({
+      data: {
+        sessionId,
+        studentId: user.id,
+      },
+    });
+  }
 
   return NextResponse.json({ success: true, entry });
 }

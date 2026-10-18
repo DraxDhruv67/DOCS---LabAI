@@ -27,6 +27,9 @@ import {
   FileSpreadsheet,
   Upload,
   Download,
+  CalendarCheck,
+  User,
+  Lock,
 } from 'lucide-react';
 
 export default function AdminDashboard() { 
@@ -34,14 +37,16 @@ export default function AdminDashboard() {
     { id: 'hierarchy', label: 'Academic Structure', icon: Layers },
     { id: 'users', label: 'User Directory', icon: Users },
     { id: 'subjects', label: 'Course Catalog', icon: BookOpen },
+    { id: 'attendance', label: 'Overall Attendance', icon: CalendarCheck },
     { id: 'allocations', label: 'Faculty Allocations', icon: UserCheck },
     { id: 'timetable', label: 'Timetable Slots', icon: Calendar },
     { id: 'rubrics', label: 'Evaluation Rubrics', icon: Sliders },
     { id: 'analytics', label: 'System Analytics', icon: TrendingUp },
+    { id: 'profile', label: 'Admin Profile', icon: User },
   ];
 
   const [user, setUser] = useState<any>(null);
-  const [activeTab, setActiveTab] = useState<'hierarchy' | 'users' | 'subjects' | 'allocations' | 'timetable' | 'rubrics' | 'analytics'>(
+  const [activeTab, setActiveTab] = useState<'hierarchy' | 'users' | 'subjects' | 'allocations' | 'timetable' | 'rubrics' | 'analytics' | 'attendance' | 'profile'>(
     'hierarchy'
   );
 
@@ -178,6 +183,84 @@ export default function AdminDashboard() {
         window.location.href = '/login';
       });
   }, []);
+
+  // Attendance states
+  const [attendanceData, setAttendanceData] = useState<any>(null);
+  const [loadingAttendance, setLoadingAttendance] = useState(false);
+  const [attFilterDept, setAttFilterDept] = useState<string>('ALL');
+  const [attSearch, setAttSearch] = useState<string>('');
+
+  // Profile states
+  const [profileData, setProfileData] = useState<any>(null);
+  const [profileName, setProfileName] = useState('');
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [profileMsg, setProfileMsg] = useState<{ success?: boolean; text: string } | null>(null);
+  const [profileSaving, setProfileSaving] = useState(false);
+
+  useEffect(() => {
+    if (activeTab === 'attendance') {
+      setLoadingAttendance(true);
+      fetch('/api/attendance')
+        .then((res) => res.json())
+        .then((d) => {
+          if (d.role === 'ADMIN') {
+            setAttendanceData(d);
+          }
+        })
+        .finally(() => setLoadingAttendance(false));
+    }
+  }, [activeTab]);
+
+  useEffect(() => {
+    if (activeTab === 'profile') {
+      fetchAdminProfile();
+    }
+  }, [activeTab]);
+
+  const fetchAdminProfile = () => {
+    fetch('/api/users/profile')
+      .then((res) => res.json())
+      .then((d) => {
+        if (d.user) {
+          setProfileData(d);
+          setProfileName(d.user.name);
+        }
+      });
+  };
+
+  const handleUpdateAdminProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setProfileMsg(null);
+    if (newPassword && newPassword !== confirmPassword) {
+      setProfileMsg({ success: false, text: 'New passwords do not match' });
+      return;
+    }
+    setProfileSaving(true);
+    try {
+      const res = await fetch('/api/users/profile', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: profileName,
+          currentPassword: currentPassword || undefined,
+          newPassword: newPassword || undefined,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to update profile');
+      setProfileMsg({ success: true, text: 'Admin profile updated successfully!' });
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      fetchAdminProfile();
+    } catch (err: any) {
+      setProfileMsg({ success: false, text: err.message || 'Error updating profile' });
+    } finally {
+      setProfileSaving(false);
+    }
+  };
 
   const loadAllData = () => {
     fetch('/api/admin/academic-sessions')
@@ -1537,6 +1620,362 @@ export default function AdminDashboard() {
                 <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Active Sessions</div>
                 <div className="text-3xl font-bold tracking-tight text-emerald-600">{analytics?.activeSessions || 0}</div>
               </div>
+            </div>
+          </div>
+        )}
+
+        {/* TAB: OVERALL ATTENDANCE INTELLIGENCE */}
+        {activeTab === 'attendance' && (
+          <div className="space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h2 className="text-lg font-bold tracking-tight text-slate-900 flex items-center gap-2">
+                  <CalendarCheck className="w-5 h-5 text-indigo-600" /> Overall Institutional Attendance Intelligence
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Monitor laboratory practical attendance metrics across all departments, degree semesters, and courses.
+                </p>
+              </div>
+
+              <button
+                onClick={() => {
+                  setLoadingAttendance(true);
+                  fetch('/api/attendance')
+                    .then((res) => res.json())
+                    .then((d) => setAttendanceData(d))
+                    .finally(() => setLoadingAttendance(false));
+                }}
+                className="px-3.5 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl text-xs font-semibold shadow-2xs flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
+              >
+                <TrendingUp className="w-3.5 h-3.5 text-indigo-600" /> Refresh Data
+              </button>
+            </div>
+
+            {/* Institution Summary KPIs */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs">
+                <div className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">Total Practical Labs</div>
+                <div className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
+                  {attendanceData?.summary?.totalSessions || 0}
+                </div>
+                <div className="text-[11px] text-slate-500 mt-0.5">Conducted institution-wide</div>
+              </div>
+
+              <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs">
+                <div className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">Total Attendances</div>
+                <div className="text-2xl sm:text-3xl font-extrabold text-indigo-600 mt-1">
+                  {attendanceData?.summary?.totalAttendances || 0}
+                </div>
+                <div className="text-[11px] text-slate-500 mt-0.5">Verified lab check-ins</div>
+              </div>
+
+              <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs">
+                <div className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">Active Students</div>
+                <div className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
+                  {attendanceData?.summary?.totalStudents || users.filter((u) => u.role === 'STUDENT').length}
+                </div>
+                <div className="text-[11px] text-slate-500 mt-0.5">Enrolled across cohorts</div>
+              </div>
+
+              <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs">
+                <div className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">Overall Attendance Rate</div>
+                <div className={`text-2xl sm:text-3xl font-extrabold mt-1 ${
+                  (attendanceData?.summary?.overallRate || 0) >= 75 ? 'text-emerald-600' : 'text-amber-600'
+                }`}>
+                  {attendanceData?.summary?.overallRate || 0}%
+                </div>
+                <div className="text-[11px] text-slate-500 mt-0.5">Minimum required: 75%</div>
+              </div>
+            </div>
+
+            {/* Department-Wise Attendance Matrix */}
+            <div className="space-y-3">
+              <h3 className="text-sm font-bold text-slate-900">Department Performance Matrix</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {attendanceData?.departmentBreakdown?.map((dept: any) => (
+                  <div key={dept.id} className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="px-2.5 py-1 bg-indigo-50 border border-indigo-200 text-indigo-700 rounded-lg text-xs font-mono font-bold">
+                        {dept.code}
+                      </span>
+                      <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
+                        dept.avgPercentage >= 75
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          : 'bg-amber-50 text-amber-700 border-amber-200'
+                      }`}>
+                        {dept.avgPercentage}% Avg
+                      </span>
+                    </div>
+
+                    <div>
+                      <h4 className="text-sm font-bold text-slate-900">{dept.name}</h4>
+                      <div className="text-[11px] text-slate-500 mt-0.5">
+                        {dept.studentCount} Students • {dept.sessionsCount} Labs Conducted
+                      </div>
+                    </div>
+
+                    <div className="space-y-1 pt-1">
+                      <div className="flex justify-between text-[11px] text-slate-500 font-medium">
+                        <span>Check-ins: {dept.attendanceCount}</span>
+                        <span>{dept.avgPercentage}%</span>
+                      </div>
+                      <div className="h-2 bg-slate-100 rounded-full overflow-hidden border border-slate-200/80">
+                        <div
+                          className={`h-full rounded-full ${
+                            dept.avgPercentage >= 75 ? 'bg-emerald-500' : 'bg-amber-500'
+                          }`}
+                          style={{ width: `${Math.min(100, dept.avgPercentage)}%` }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Subject-Wise Attendance Breakdown Table */}
+            <div className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-2xs">
+              <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/50">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-semibold text-slate-700">Filter Department:</span>
+                  <select
+                    value={attFilterDept}
+                    onChange={(e) => setAttFilterDept(e.target.value)}
+                    className="px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 shadow-2xs focus:outline-none focus:border-indigo-600 cursor-pointer"
+                  >
+                    <option value="ALL">All Departments</option>
+                    {departments.map((d) => (
+                      <option key={d.id} value={d.code}>
+                        {d.code} - {d.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="text"
+                    placeholder="Search course code or name..."
+                    value={attSearch}
+                    onChange={(e) => setAttSearch(e.target.value)}
+                    className="pl-8 pr-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-indigo-600 w-full sm:w-64"
+                  />
+                </div>
+              </div>
+
+              <table className="w-full text-left text-xs text-slate-700">
+                <thead className="bg-slate-50/80 border-b border-slate-200 text-slate-500 font-semibold uppercase tracking-wider text-[11px]">
+                  <tr>
+                    <th className="py-3 px-5">Course Code</th>
+                    <th className="py-3 px-5">Course Title</th>
+                    <th className="py-3 px-5">Dept & Academic Level</th>
+                    <th className="py-3 px-5 text-center">Sessions Held</th>
+                    <th className="py-3 px-5 text-center">Student Check-ins</th>
+                    <th className="py-3 px-5">Attendance Rate</th>
+                    <th className="py-3 px-5 text-right">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {(!attendanceData?.subjectBreakdown || attendanceData.subjectBreakdown.length === 0) ? (
+                    <tr>
+                      <td colSpan={7} className="py-10 text-center text-slate-400 italic">
+                        {loadingAttendance ? 'Loading institutional attendance records...' : 'No courses found.'}
+                      </td>
+                    </tr>
+                  ) : (
+                    attendanceData.subjectBreakdown
+                      .filter((s: any) => attFilterDept === 'ALL' || s.deptCode === attFilterDept)
+                      .filter((s: any) => {
+                        if (!attSearch) return true;
+                        const q = attSearch.toLowerCase();
+                        return s.name.toLowerCase().includes(q) || s.code.toLowerCase().includes(q);
+                      })
+                      .map((subj: any) => (
+                        <tr key={subj.id} className="hover:bg-slate-50/70 transition-colors">
+                          <td className="py-3.5 px-5 font-mono font-bold text-indigo-700">{subj.code}</td>
+                          <td className="py-3.5 px-5 font-semibold text-slate-900">{subj.name}</td>
+                          <td className="py-3.5 px-5">
+                            <span className="text-slate-600 text-[11px]">
+                              {subj.deptCode} {subj.yearName ? `• ${subj.yearName}` : ''} {subj.semesterName ? `• ${subj.semesterName}` : ''}
+                            </span>
+                          </td>
+                          <td className="py-3.5 px-5 text-center font-semibold text-slate-800">{subj.sessionsCount}</td>
+                          <td className="py-3.5 px-5 text-center font-semibold text-indigo-700">{subj.attendancesCount}</td>
+                          <td className="py-3.5 px-5">
+                            <div className="flex items-center gap-2 max-w-[130px]">
+                              <div className="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden border border-slate-200/80">
+                                <div
+                                  className={`h-full rounded-full ${
+                                    subj.avgRate >= 75 ? 'bg-emerald-500' : 'bg-amber-500'
+                                  }`}
+                                  style={{ width: `${Math.min(100, subj.avgRate)}%` }}
+                                />
+                              </div>
+                              <span className="font-bold text-xs text-slate-900 min-w-[32px] text-right">
+                                {subj.avgRate}%
+                              </span>
+                            </div>
+                          </td>
+                          <td className="py-3.5 px-5 text-right">
+                            <span
+                              className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
+                                subj.avgRate >= 75
+                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                  : 'bg-amber-50 text-amber-700 border-amber-200'
+                              }`}
+                            >
+                              {subj.avgRate >= 75 ? 'Optimal' : 'Defaulter Risk'}
+                            </span>
+                          </td>
+                        </tr>
+                      ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* TAB: ADMIN PROFILE & SECURITY */}
+        {activeTab === 'profile' && (
+          <div className="space-y-6 max-w-4xl">
+            <div>
+              <h2 className="text-lg font-bold tracking-tight text-slate-900 flex items-center gap-2">
+                <User className="w-5 h-5 text-indigo-600" /> Administrator Profile & Security
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Manage your institutional administrator account, system permissions, and credentials.
+              </p>
+            </div>
+
+            {/* Profile Overview Card */}
+            <div className="bg-white border border-slate-200/90 rounded-3xl p-6 sm:p-7 shadow-2xs space-y-6">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-6 border-b border-slate-100">
+                <div className="flex items-center gap-4">
+                  <div className="w-16 h-16 rounded-2xl bg-purple-600 text-white font-bold text-2xl flex items-center justify-center shadow-md">
+                    {user?.name ? user.name[0].toUpperCase() : 'A'}
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-bold text-slate-900">{profileData?.user?.name || user?.name}</h3>
+                    <div className="text-xs text-slate-500 mt-0.5">{profileData?.user?.email || user?.email}</div>
+                    <div className="mt-2 flex items-center gap-2">
+                      <span className="px-2.5 py-0.5 bg-purple-50 text-purple-700 border border-purple-200 rounded-full text-[10px] font-bold">
+                        SYSTEM ADMINISTRATOR
+                      </span>
+                      <span className="px-2 py-0.5 bg-slate-100 text-slate-600 border border-slate-200 rounded-md text-[10px]">
+                        Full Platform Access
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center w-full sm:w-auto">
+                  <div className="p-2.5 bg-slate-50 border border-slate-200/80 rounded-xl min-w-[70px]">
+                    <div className="text-[9px] text-slate-400 font-semibold uppercase">Students</div>
+                    <div className="text-sm font-bold text-slate-900 mt-0.5">{profileData?.stats?.studentCount || 0}</div>
+                  </div>
+                  <div className="p-2.5 bg-slate-50 border border-slate-200/80 rounded-xl min-w-[70px]">
+                    <div className="text-[9px] text-slate-400 font-semibold uppercase">Faculty</div>
+                    <div className="text-sm font-bold text-slate-900 mt-0.5">{profileData?.stats?.facultyCount || 0}</div>
+                  </div>
+                  <div className="p-2.5 bg-slate-50 border border-slate-200/80 rounded-xl min-w-[70px]">
+                    <div className="text-[9px] text-slate-400 font-semibold uppercase">Depts</div>
+                    <div className="text-sm font-bold text-slate-900 mt-0.5">{profileData?.stats?.deptCount || 0}</div>
+                  </div>
+                  <div className="p-2.5 bg-slate-50 border border-slate-200/80 rounded-xl min-w-[70px]">
+                    <div className="text-[9px] text-slate-400 font-semibold uppercase">Courses</div>
+                    <div className="text-sm font-bold text-slate-900 mt-0.5">{profileData?.stats?.subjectCount || 0}</div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Password Change & Credentials Form */}
+              <form onSubmit={handleUpdateAdminProfile} className="space-y-4">
+                <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+                  <Lock className="w-3.5 h-3.5 text-indigo-600" /> Admin Credentials & Password
+                </h4>
+
+                {profileMsg && (
+                  <div
+                    className={`p-3 rounded-xl border text-xs ${
+                      profileMsg.success
+                        ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                        : 'bg-rose-50 border-rose-200 text-rose-800'
+                    }`}
+                  >
+                    {profileMsg.text}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-slate-500 mb-1 font-medium text-xs">Admin Display Name</label>
+                    <input
+                      type="text"
+                      required
+                      value={profileName}
+                      onChange={(e) => setProfileName(e.target.value)}
+                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-indigo-600"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-slate-500 mb-1 font-medium text-xs">Email Address (Immutable)</label>
+                    <input
+                      type="email"
+                      disabled
+                      value={user?.email || 'admin@docs.edu'}
+                      className="w-full px-3.5 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-xs text-slate-500 cursor-not-allowed"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+                  <div>
+                    <label className="block text-slate-500 mb-1 font-medium text-xs">Current Password</label>
+                    <input
+                      type="password"
+                      placeholder="Current password"
+                      value={currentPassword}
+                      onChange={(e) => setCurrentPassword(e.target.value)}
+                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-indigo-600"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-slate-500 mb-1 font-medium text-xs">New Password</label>
+                    <input
+                      type="password"
+                      placeholder="Min 6 characters"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-indigo-600"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-slate-500 mb-1 font-medium text-xs">Confirm New Password</label>
+                    <input
+                      type="password"
+                      placeholder="Repeat new password"
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-indigo-600"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex justify-end pt-3">
+                  <button
+                    type="submit"
+                    disabled={profileSaving}
+                    className="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white rounded-xl text-xs font-semibold shadow-xs flex items-center gap-2 cursor-pointer"
+                  >
+                    {profileSaving ? 'Updating...' : 'Update Admin Credentials'}
+                  </button>
+                </div>
+              </form>
             </div>
           </div>
         )}
