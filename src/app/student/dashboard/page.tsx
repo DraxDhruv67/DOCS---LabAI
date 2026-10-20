@@ -85,8 +85,10 @@ export default function StudentDashboard() {
   const [attempts, setAttempts] = useState<any[]>([]);
 
   // Anti-Cheat & Full Screen Workspace States
+  const MAX_TAB_SWITCHES = 3;
   const [isFullScreen, setIsFullScreen] = useState(false);
   const [tabSwitchCount, setTabSwitchCount] = useState(0);
+  const [isExamLocked, setIsExamLocked] = useState(false);
   const [showTabSwitchWarning, setShowTabSwitchWarning] = useState(false);
   const [pasteAttempts, setPasteAttempts] = useState(0);
   const [showPasteWarning, setShowPasteWarning] = useState(false);
@@ -94,9 +96,32 @@ export default function StudentDashboard() {
 
   useEffect(() => {
     const handleVisibilityChange = () => {
-      if (document.hidden && selectedExperiment) {
-        setTabSwitchCount((prev) => prev + 1);
-        setShowTabSwitchWarning(true);
+      if (document.hidden && selectedExperiment && !isExamLocked) {
+        setTabSwitchCount((prev) => {
+          const nextCount = prev + 1;
+          setShowTabSwitchWarning(true);
+          const shouldLock = nextCount >= MAX_TAB_SWITCHES;
+          if (shouldLock) {
+            setIsExamLocked(true);
+          }
+          // Log violation to backend audit system
+          fetch('/api/student/violations', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: shouldLock ? 'EXAM_LOCKED' : 'TAB_SWITCH_VIOLATION',
+              details: {
+                experimentId: selectedExperiment.id,
+                experimentTitle: selectedExperiment.title,
+                tabSwitchCount: nextCount,
+                maxAllowed: MAX_TAB_SWITCHES,
+                isLocked: shouldLock,
+                timestamp: new Date().toISOString(),
+              },
+            }),
+          }).catch(() => {});
+          return nextCount;
+        });
       }
     };
 
@@ -111,7 +136,7 @@ export default function StudentDashboard() {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       document.removeEventListener('fullscreenchange', handleFullscreenChange);
     };
-  }, [selectedExperiment]);
+  }, [selectedExperiment, isExamLocked]);
 
   const toggleFullScreen = async () => {
     try {
@@ -486,21 +511,71 @@ export default function StudentDashboard() {
 
     return (
       <div className="fixed inset-0 w-screen h-screen bg-[#0b0f19] text-slate-100 flex flex-col z-50 overflow-hidden font-sans">
-        {/* Anti-cheat tab switch banner */}
-        {showTabSwitchWarning && (
-          <div className="bg-amber-400 text-slate-950 px-4 py-2 flex items-center justify-between text-xs font-bold shrink-0 shadow-lg animate-pulse z-50">
+        {/* Anti-cheat tab switch warning banner */}
+        {showTabSwitchWarning && !isExamLocked && (
+          <div className={`px-4 py-2 flex items-center justify-between text-xs font-bold shrink-0 shadow-lg z-50 transition-all ${
+            tabSwitchCount === 1 ? 'bg-amber-400 text-slate-950 animate-pulse' : 'bg-rose-500 text-white'
+          }`}>
             <div className="flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 shrink-0" />
               <span>
-                Tab Switch Detected! Focus loss is logged during live lab evaluation. (Total Violations: {tabSwitchCount})
+                {tabSwitchCount === 1 ? (
+                  <>⚠️ Tab Switch Warning (1/{MAX_TAB_SWITCHES}): Focus loss detected. You have {MAX_TAB_SWITCHES - tabSwitchCount} switch(es) remaining before your exam is locked.</>
+                ) : (
+                  <>🚨 Final Warning ({tabSwitchCount}/{MAX_TAB_SWITCHES}): One more tab switch will permanently lock your exam workspace and notify your faculty!</>
+                )}
               </span>
             </div>
             <button
               onClick={() => setShowTabSwitchWarning(false)}
-              className="px-3 py-1 bg-slate-900 text-white rounded-lg text-[11px] font-semibold hover:bg-black transition-colors cursor-pointer"
+              className="px-3 py-1 bg-slate-950 text-white rounded-lg text-[11px] font-semibold hover:bg-black transition-colors cursor-pointer"
             >
-              Acknowledge
+              I Understand
             </button>
+          </div>
+        )}
+
+        {/* EXAM LOCKED MODAL OVERLAY */}
+        {isExamLocked && (
+          <div className="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-[100] flex flex-col items-center justify-center p-6 text-center animate-in fade-in duration-200">
+            <div className="max-w-md w-full bg-slate-900 border border-rose-500/50 rounded-2xl p-6 sm:p-8 shadow-2xl flex flex-col items-center">
+              <div className="w-16 h-16 rounded-2xl bg-rose-500/20 border border-rose-500/30 text-rose-400 flex items-center justify-center mb-4 shadow-lg shadow-rose-500/20">
+                <Lock className="w-8 h-8" />
+              </div>
+              <h2 className="text-xl font-bold text-white mb-2">Exam Workspace Locked</h2>
+              <p className="text-xs sm:text-sm text-slate-300 mb-4 leading-relaxed">
+                You exceeded the maximum limit of <strong className="text-rose-400 font-bold">{MAX_TAB_SWITCHES} tab switches</strong>. Your practical evaluation session has been locked for academic integrity violation.
+              </p>
+              <div className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3.5 mb-6 text-xs text-slate-300 space-y-2 font-mono">
+                <div className="flex justify-between items-center">
+                  <span className="text-slate-400">Total Violations:</span>
+                  <span className="font-bold text-rose-400 px-2 py-0.5 bg-rose-500/10 rounded">{tabSwitchCount} / {MAX_TAB_SWITCHES} (Limit Exceeded)</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-slate-400">Evaluation Status:</span>
+                  <span className="font-bold text-rose-400">Locked & Submitted</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-slate-400">Invigilator Alert:</span>
+                  <span className="font-bold text-emerald-400">Violation Transmitted</span>
+                </div>
+              </div>
+              <button
+                onClick={() => {
+                  if (isFullScreen && document.fullscreenElement) {
+                    document.exitFullscreen?.().catch(() => {});
+                  }
+                  setSelectedExperiment(null);
+                  setExecResult(null);
+                  setIsExamLocked(false);
+                  setTabSwitchCount(0);
+                  setShowTabSwitchWarning(false);
+                }}
+                className="w-full py-2.5 px-4 bg-rose-600 hover:bg-rose-500 text-white rounded-xl text-xs font-bold transition-all shadow-lg shadow-rose-600/30 cursor-pointer"
+              >
+                Exit to Dashboard
+              </button>
+            </div>
           </div>
         )}
 
@@ -514,6 +589,9 @@ export default function StudentDashboard() {
                 }
                 setSelectedExperiment(null);
                 setExecResult(null);
+                setIsExamLocked(false);
+                setTabSwitchCount(0);
+                setShowTabSwitchWarning(false);
               }}
               className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer"
               title="Return to Student Dashboard"
@@ -568,6 +646,18 @@ export default function StudentDashboard() {
 
           {/* Actions & Fullscreen */}
           <div className="flex items-center gap-2.5">
+            {/* Anti-cheat tab switch live badge */}
+            <div className={`hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-semibold border ${
+              tabSwitchCount === 0
+                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
+                : tabSwitchCount === 1
+                ? 'bg-amber-500/10 border-amber-500/30 text-amber-400'
+                : 'bg-rose-500/20 border-rose-500/40 text-rose-400 animate-pulse'
+            }`}>
+              <ShieldAlert className="w-3.5 h-3.5" />
+              <span>Tabs: {tabSwitchCount}/{MAX_TAB_SWITCHES}</span>
+            </div>
+
             <select
               value={selectedLanguage}
               onChange={(e) => {
@@ -577,7 +667,8 @@ export default function StudentDashboard() {
                   setCode(DEFAULT_CODE_TEMPLATES[newLang]);
                 }
               }}
-              className="px-3 py-1.5 bg-slate-800 border border-slate-700 text-slate-200 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
+              disabled={isExamLocked}
+              className="px-3 py-1.5 bg-slate-800 border border-slate-700 text-slate-200 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/50 disabled:opacity-50"
             >
               <option value="python">Python 3</option>
               <option value="c">C (GCC)</option>
@@ -587,7 +678,7 @@ export default function StudentDashboard() {
 
             <button
               onClick={handleRunCode}
-              disabled={executing || !isCurrentUnlocked}
+              disabled={executing || !isCurrentUnlocked || isExamLocked}
               className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 cursor-pointer"
             >
               {executing ? (
@@ -676,12 +767,12 @@ export default function StudentDashboard() {
             <div className="flex-1 bg-[#090d16] p-2 overflow-hidden flex flex-col">
               <textarea
                 value={code}
-                disabled={!isCurrentUnlocked}
+                disabled={!isCurrentUnlocked || isExamLocked}
                 onPaste={handlePasteInEditor}
                 onChange={(e) => setCode(e.target.value)}
-                placeholder="Write your solution here..."
+                placeholder={isExamLocked ? "Workspace locked due to academic integrity violation (tab switch limit exceeded)." : "Write your solution here..."}
                 spellCheck={false}
-                className="flex-1 w-full p-4 bg-transparent text-slate-100 font-mono text-xs leading-relaxed focus:outline-none resize-none selection:bg-indigo-600 selection:text-white dark-scroll"
+                className="flex-1 w-full p-4 bg-transparent text-slate-100 font-mono text-xs leading-relaxed focus:outline-none resize-none selection:bg-indigo-600 selection:text-white dark-scroll disabled:opacity-40"
               />
             </div>
 
