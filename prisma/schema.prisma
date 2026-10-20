@@ -219,12 +219,18 @@ model PracticalSession {
 }
 
 model SessionEntry {
-  id         String           @id @default(uuid())
-  sessionId  String
-  session    PracticalSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-  studentId  String
-  student    User             @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  joinedAt   DateTime         @default(now())
+  id                String           @id @default(uuid())
+  sessionId         String
+  session           PracticalSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  studentId         String
+  student           User             @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  joinedAt          DateTime         @default(now())
+  lastActiveAt      DateTime         @default(now())
+  tabSwitchCount    Int              @default(0)
+  isLocked          Boolean          @default(false)
+  unlockedByFaculty Boolean          @default(false)
+
+  @@unique([sessionId, studentId])
 }
 
 model Attempt {

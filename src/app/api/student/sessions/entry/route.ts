@@ -19,10 +19,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Practical session not found' }, { status: 404 });
   }
 
-  let entry = await prisma.sessionEntry.findFirst({
+  let entry = await prisma.sessionEntry.findUnique({
     where: {
-      sessionId,
-      studentId: user.id,
+      sessionId_studentId: {
+        sessionId,
+        studentId: user.id,
+      },
     },
   });
 
@@ -31,9 +33,22 @@ export async function POST(request: Request) {
       data: {
         sessionId,
         studentId: user.id,
+        joinedAt: new Date(),
+        lastActiveAt: new Date(),
       },
+    });
+  } else {
+    entry = await prisma.sessionEntry.update({
+      where: { id: entry.id },
+      data: { lastActiveAt: new Date() },
     });
   }
 
-  return NextResponse.json({ success: true, entry });
+  return NextResponse.json({
+    success: true,
+    entry,
+    isLocked: entry.isLocked,
+    tabSwitchCount: entry.tabSwitchCount,
+    unlockedByFaculty: entry.unlockedByFaculty,
+  });
 }

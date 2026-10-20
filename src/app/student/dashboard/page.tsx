@@ -85,7 +85,7 @@ export default function StudentDashboard() {
   const [attempts, setAttempts] = useState<any[]>([]);
 
   // Anti-Cheat & Full Screen Workspace States
-  const MAX_TAB_SWITCHES = 3;
+  const MAX_TAB_SWITCHES = 10;
   const [isFullScreen, setIsFullScreen] = useState(false);
   const [tabSwitchCount, setTabSwitchCount] = useState(0);
   const [isExamLocked, setIsExamLocked] = useState(false);
@@ -94,34 +94,30 @@ export default function StudentDashboard() {
   const [showPasteWarning, setShowPasteWarning] = useState(false);
   const [strictAntiCheat, setStrictAntiCheat] = useState(true);
 
+  // Tab switch listener: strictly active for Live Labs
   useEffect(() => {
-    const handleVisibilityChange = () => {
-      if (document.hidden && selectedExperiment && !isExamLocked) {
-        setTabSwitchCount((prev) => {
-          const nextCount = prev + 1;
-          setShowTabSwitchWarning(true);
-          const shouldLock = nextCount >= MAX_TAB_SWITCHES;
-          if (shouldLock) {
-            setIsExamLocked(true);
-          }
-          // Log violation to backend audit system
-          fetch('/api/student/violations', {
+    const handleVisibilityChange = async () => {
+      // ONLY enforce and lock during LIVE LAB sessions
+      const isLiveLab = Boolean(activeSessionInfo?.id);
+
+      if (document.hidden && selectedExperiment && isLiveLab && !isExamLocked) {
+        try {
+          const res = await fetch('/api/student/sessions/violation', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              action: shouldLock ? 'EXAM_LOCKED' : 'TAB_SWITCH_VIOLATION',
-              details: {
-                experimentId: selectedExperiment.id,
-                experimentTitle: selectedExperiment.title,
-                tabSwitchCount: nextCount,
-                maxAllowed: MAX_TAB_SWITCHES,
-                isLocked: shouldLock,
-                timestamp: new Date().toISOString(),
-              },
-            }),
-          }).catch(() => {});
-          return nextCount;
-        });
+            body: JSON.stringify({ sessionId: activeSessionInfo.id }),
+          });
+          const data = await res.json();
+          if (data.success) {
+            setTabSwitchCount(data.tabSwitchCount);
+            setShowTabSwitchWarning(true);
+            if (data.isLocked) {
+              setIsExamLocked(true);
+            }
+          }
+        } catch (err) {
+          console.warn('Tab violation log error:', err);
+        }
       }
     };
 
@@ -136,7 +132,41 @@ export default function StudentDashboard() {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       document.removeEventListener('fullscreenchange', handleFullscreenChange);
     };
-  }, [selectedExperiment, isExamLocked]);
+  }, [selectedExperiment, activeSessionInfo, isExamLocked]);
+
+  // Live Lab Heartbeat & Instant Faculty-Unlock Listener
+  useEffect(() => {
+    if (!selectedExperiment || !activeSessionInfo?.id) return;
+
+    const checkHeartbeatAndStatus = async () => {
+      try {
+        const res = await fetch('/api/student/sessions/heartbeat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sessionId: activeSessionInfo.id }),
+        });
+        const data = await res.json();
+        if (data.success) {
+          if (data.isLocked) {
+            setIsExamLocked(true);
+            setTabSwitchCount(data.tabSwitchCount || MAX_TAB_SWITCHES);
+          } else if (data.unlockedByFaculty && isExamLocked) {
+            // Faculty unlocked the student!
+            setIsExamLocked(false);
+            setTabSwitchCount(0);
+            setShowTabSwitchWarning(false);
+          }
+        }
+      } catch (err) {
+        console.warn('Heartbeat error:', err);
+      }
+    };
+
+    // Heartbeat every 15s normally, or every 3s when locked waiting for faculty unlock
+    checkHeartbeatAndStatus();
+    const interval = setInterval(checkHeartbeatAndStatus, isExamLocked ? 3000 : 15000);
+    return () => clearInterval(interval);
+  }, [selectedExperiment, activeSessionInfo, isExamLocked]);
 
   const toggleFullScreen = async () => {
     try {
@@ -334,11 +364,23 @@ export default function StudentDashboard() {
   };
 
   const handleEnterLabSession = async (session: any) => {
-    await fetch('/api/student/sessions/entry', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ sessionId: session.id }),
-    });
+    try {
+      const res = await fetch('/api/student/sessions/entry', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionId: session.id }),
+      });
+      const data = await res.json();
+      if (data.isLocked) {
+        setIsExamLocked(true);
+        setTabSwitchCount(data.tabSwitchCount || MAX_TAB_SWITCHES);
+      } else {
+        setIsExamLocked(false);
+        setTabSwitchCount(data.tabSwitchCount || 0);
+      }
+    } catch (err) {
+      console.warn('Session entry error:', err);
+    }
 
     if (session.experiment) {
       handleOpenExperimentWorkspace(session.experiment, session);
@@ -514,15 +556,15 @@ export default function StudentDashboard() {
         {/* Anti-cheat tab switch warning banner */}
         {showTabSwitchWarning && !isExamLocked && (
           <div className={`px-4 py-2 flex items-center justify-between text-xs font-bold shrink-0 shadow-lg z-50 transition-all ${
-            tabSwitchCount === 1 ? 'bg-amber-400 text-slate-950 animate-pulse' : 'bg-rose-500 text-white'
+            tabSwitchCount < 8 ? 'bg-amber-400 text-slate-950 animate-pulse' : 'bg-rose-500 text-white animate-bounce'
           }`}>
             <div className="flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 shrink-0" />
               <span>
-                {tabSwitchCount === 1 ? (
-                  <>⚠️ Tab Switch Warning (1/{MAX_TAB_SWITCHES}): Focus loss detected. You have {MAX_TAB_SWITCHES - tabSwitchCount} switch(es) remaining before your exam is locked.</>
+                {tabSwitchCount < 8 ? (
+                  <>⚠️ Live Lab Tab Switch Warning ({tabSwitchCount}/{MAX_TAB_SWITCHES}): Focus loss detected. You have {MAX_TAB_SWITCHES - tabSwitchCount} switch(es) remaining before workspace lock.</>
                 ) : (
-                  <>🚨 Final Warning ({tabSwitchCount}/{MAX_TAB_SWITCHES}): One more tab switch will permanently lock your exam workspace and notify your faculty!</>
+                  <>🚨 Critical Final Warning ({tabSwitchCount}/{MAX_TAB_SWITCHES}): Only {MAX_TAB_SWITCHES - tabSwitchCount} switch(es) left! Reaching {MAX_TAB_SWITCHES} will lock your workspace.</>
                 )}
               </span>
             </div>
@@ -539,39 +581,44 @@ export default function StudentDashboard() {
         {isExamLocked && (
           <div className="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-[100] flex flex-col items-center justify-center p-6 text-center animate-in fade-in duration-200">
             <div className="max-w-md w-full bg-slate-900 border border-rose-500/50 rounded-2xl p-6 sm:p-8 shadow-2xl flex flex-col items-center">
-              <div className="w-16 h-16 rounded-2xl bg-rose-500/20 border border-rose-500/30 text-rose-400 flex items-center justify-center mb-4 shadow-lg shadow-rose-500/20">
+              <div className="w-16 h-16 rounded-2xl bg-rose-500/20 border border-rose-500/30 text-rose-400 flex items-center justify-center mb-4 shadow-lg shadow-rose-500/20 animate-pulse">
                 <Lock className="w-8 h-8" />
               </div>
-              <h2 className="text-xl font-bold text-white mb-2">Exam Workspace Locked</h2>
+              <h2 className="text-xl font-bold text-white mb-2">Live Lab Workspace Locked</h2>
               <p className="text-xs sm:text-sm text-slate-300 mb-4 leading-relaxed">
-                You exceeded the maximum limit of <strong className="text-rose-400 font-bold">{MAX_TAB_SWITCHES} tab switches</strong>. Your practical evaluation session has been locked for academic integrity violation.
+                You exceeded the maximum limit of <strong className="text-rose-400 font-bold">{MAX_TAB_SWITCHES} tab switches</strong> during this live lab evaluation session.
               </p>
-              <div className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3.5 mb-6 text-xs text-slate-300 space-y-2 font-mono">
+              <div className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3.5 mb-4 text-xs text-slate-300 space-y-2 font-mono text-left">
                 <div className="flex justify-between items-center">
-                  <span className="text-slate-400">Total Violations:</span>
-                  <span className="font-bold text-rose-400 px-2 py-0.5 bg-rose-500/10 rounded">{tabSwitchCount} / {MAX_TAB_SWITCHES} (Limit Exceeded)</span>
+                  <span className="text-slate-400">Recorded Violations:</span>
+                  <span className="font-bold text-rose-400 px-2 py-0.5 bg-rose-500/10 rounded">{tabSwitchCount} / {MAX_TAB_SWITCHES} (Exceeded)</span>
                 </div>
                 <div className="flex justify-between items-center">
-                  <span className="text-slate-400">Evaluation Status:</span>
-                  <span className="font-bold text-rose-400">Locked & Submitted</span>
+                  <span className="text-slate-400">Faculty Alert:</span>
+                  <span className="font-bold text-amber-400 flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping inline-block" />
+                    Notification Sent to Invigilator
+                  </span>
                 </div>
                 <div className="flex justify-between items-center">
-                  <span className="text-slate-400">Invigilator Alert:</span>
-                  <span className="font-bold text-emerald-400">Violation Transmitted</span>
+                  <span className="text-slate-400">Real-Time Unlock Listener:</span>
+                  <span className="text-emerald-400 font-bold">Actively Listening...</span>
                 </div>
               </div>
+              <p className="text-[11px] text-slate-400 mb-6 leading-relaxed">
+                Please ask your faculty invigilator to authorize your continuation. Once authorized from the faculty dashboard, this workspace will unlock automatically.
+              </p>
               <button
                 onClick={() => {
                   if (isFullScreen && document.fullscreenElement) {
                     document.exitFullscreen?.().catch(() => {});
                   }
                   setSelectedExperiment(null);
+                  setActiveSessionInfo(null);
                   setExecResult(null);
-                  setIsExamLocked(false);
-                  setTabSwitchCount(0);
                   setShowTabSwitchWarning(false);
                 }}
-                className="w-full py-2.5 px-4 bg-rose-600 hover:bg-rose-500 text-white rounded-xl text-xs font-bold transition-all shadow-lg shadow-rose-600/30 cursor-pointer"
+                className="w-full py-2.5 px-4 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-xl text-xs font-bold transition-all cursor-pointer"
               >
                 Exit to Dashboard
               </button>
@@ -588,9 +635,8 @@ export default function StudentDashboard() {
                   document.exitFullscreen?.().catch(() => {});
                 }
                 setSelectedExperiment(null);
+                setActiveSessionInfo(null);
                 setExecResult(null);
-                setIsExamLocked(false);
-                setTabSwitchCount(0);
                 setShowTabSwitchWarning(false);
               }}
               className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer"
@@ -646,17 +692,19 @@ export default function StudentDashboard() {
 
           {/* Actions & Fullscreen */}
           <div className="flex items-center gap-2.5">
-            {/* Anti-cheat tab switch live badge */}
-            <div className={`hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-semibold border ${
-              tabSwitchCount === 0
-                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
-                : tabSwitchCount === 1
-                ? 'bg-amber-500/10 border-amber-500/30 text-amber-400'
-                : 'bg-rose-500/20 border-rose-500/40 text-rose-400 animate-pulse'
-            }`}>
-              <ShieldAlert className="w-3.5 h-3.5" />
-              <span>Tabs: {tabSwitchCount}/{MAX_TAB_SWITCHES}</span>
-            </div>
+            {/* Anti-cheat tab switch live badge (only in live labs) */}
+            {activeSessionInfo && (
+              <div className={`hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-semibold border ${
+                tabSwitchCount === 0
+                  ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
+                  : tabSwitchCount < 8
+                  ? 'bg-amber-500/10 border-amber-500/30 text-amber-400'
+                  : 'bg-rose-500/20 border-rose-500/40 text-rose-400 animate-pulse'
+              }`}>
+                <ShieldAlert className="w-3.5 h-3.5" />
+                <span>Tabs: {tabSwitchCount}/{MAX_TAB_SWITCHES}</span>
+              </div>
+            )}
 
             <select
               value={selectedLanguage}

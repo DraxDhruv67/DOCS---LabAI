@@ -30,6 +30,9 @@ import {
   CalendarCheck,
   User,
   Lock,
+  Unlock,
+  Activity,
+  ShieldAlert,
   CheckCircle2,
   TrendingUp,
   BarChart2,
@@ -110,6 +113,8 @@ export default function FacultyDashboard() {
   // Attendance & Live Roster states
   const [showRosterModal, setShowRosterModal] = useState(false);
   const [rosterSession, setRosterSession] = useState<any>(null);
+  const [rosterViewTab, setRosterViewTab] = useState<'live' | 'all'>('live');
+  const [unlockingStudentId, setUnlockingStudentId] = useState<string | null>(null);
   const [attendanceData, setAttendanceData] = useState<any>(null);
   const [attSelectedSubjId, setAttSelectedSubjId] = useState<string>('');
   const [attBatchFilter, setAttBatchFilter] = useState<string>('ALL');
@@ -124,6 +129,33 @@ export default function FacultyDashboard() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [profileMsg, setProfileMsg] = useState<{ success?: boolean; text: string } | null>(null);
   const [profileSaving, setProfileSaving] = useState(false);
+
+  const handleUnlockStudent = async (sessionId: string, studentId: string) => {
+    setUnlockingStudentId(studentId);
+    try {
+      const res = await fetch('/api/faculty/sessions/unlock', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionId, studentId }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.error || 'Failed to unlock student');
+        return;
+      }
+      if (user?.id) {
+        const sRes = await fetch(`/api/faculty/sessions?facultyId=${user.id}`);
+        const sData = await sRes.json();
+        const list = sData.sessions || [];
+        setSessions(list);
+        setRosterSession(list.find((s: any) => s.id === sessionId) || null);
+      }
+    } catch (err) {
+      console.error('Error unlocking student:', err);
+    } finally {
+      setUnlockingStudentId(null);
+    }
+  };
 
   useEffect(() => {
     fetch('/api/auth/me')
@@ -140,7 +172,14 @@ export default function FacultyDashboard() {
       const interval = setInterval(() => {
         fetch(`/api/faculty/sessions?facultyId=${user.id}`)
           .then((res) => res.json())
-          .then((d) => setSessions(d.sessions || []));
+          .then((d) => {
+            const list = d.sessions || [];
+            setSessions(list);
+            setRosterSession((curr: any) => {
+              if (!curr) return curr;
+              return list.find((s: any) => s.id === curr.id) || curr;
+            });
+          });
       }, 5000);
       return () => clearInterval(interval);
     }
@@ -849,15 +888,25 @@ export default function FacultyDashboard() {
                               setRosterSession(sess);
                               setShowRosterModal(true);
                             }}
-                            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
+                            className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
                               sess.status === 'ACTIVE'
                                 ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100 shadow-2xs'
                                 : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
                             }`}
-                            title="Click to view student attendee roster"
+                            title="Click to view live attendees & appearance history log"
                           >
-                            <Users className="w-3.5 h-3.5" />
-                            <span>{sess._count?.sessionEntries || sess.sessionEntries?.length || 0} Present</span>
+                            <span className="flex items-center gap-1.5 font-bold">
+                              <span className={`w-2 h-2 rounded-full ${sess.status === 'ACTIVE' ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'}`} />
+                              <span>{sess.status === 'ACTIVE' ? `${sess.liveActiveCount || 0} Live Active` : 'Ended'}</span>
+                            </span>
+                            <span className="text-slate-400 font-normal">
+                              ({sess.totalAppearedCount || sess._count?.sessionEntries || 0} Total Appeared)
+                            </span>
+                            {sess.lockedStudentsCount > 0 && (
+                              <span className="px-2 py-0.5 bg-rose-500 text-white rounded-full text-[10px] font-bold shadow-xs animate-pulse">
+                                {sess.lockedStudentsCount} Locked
+                              </span>
+                            )}
                           </button>
                         </td>
                         <td className="py-3.5 px-5 text-right">
@@ -1424,17 +1473,17 @@ export default function FacultyDashboard() {
           </div>
         )}
 
-        {/* LIVE ATTENDEE ROSTER MODAL */}
+        {/* LIVE ATTENDEE & APPEARANCE HISTORY ROSTER MODAL */}
         {showRosterModal && rosterSession && (
-          <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-            <div className="bg-white border border-slate-200/90 rounded-3xl p-6 sm:p-7 max-w-lg w-full space-y-4 shadow-2xl">
+          <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+            <div className="bg-white border border-slate-200/90 rounded-3xl p-6 sm:p-7 max-w-xl w-full space-y-4 shadow-2xl">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div>
                   <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-                    <Users className="w-4 h-4 text-emerald-600" /> Live Attendee Roster
+                    <Users className="w-4 h-4 text-emerald-600" /> Session Attendance Intelligence
                   </h3>
                   <div className="text-[11px] text-slate-500 mt-0.5">
-                    {rosterSession.subject?.name} • {rosterSession.experiment?.title || 'Experiment'}
+                    {rosterSession.subject?.name} • {rosterSession.experiment?.title || 'Experiment'} • Batch: {rosterSession.batch?.name}
                   </div>
                 </div>
                 <span
@@ -1448,37 +1497,132 @@ export default function FacultyDashboard() {
                 </span>
               </div>
 
+              {/* Locked students alert banner */}
+              {rosterSession.lockedStudentsCount > 0 && (
+                <div className="p-3 bg-rose-50 border border-rose-200 rounded-2xl flex items-center justify-between text-xs text-rose-800">
+                  <div className="flex items-center gap-2 font-semibold">
+                    <ShieldAlert className="w-4 h-4 text-rose-600 shrink-0" />
+                    <span>{rosterSession.lockedStudentsCount} student(s) locked out for exceeding 10 tab switches!</span>
+                  </div>
+                  <span className="text-[11px] text-rose-600 font-mono">Requires Faculty Action</span>
+                </div>
+              )}
+
+              {/* 2 Attendance Types Selector Tabs */}
+              <div className="flex items-center p-1 bg-slate-100 rounded-2xl border border-slate-200/80 gap-1 text-xs font-semibold">
+                <button
+                  type="button"
+                  onClick={() => setRosterViewTab('live')}
+                  className={`flex-1 py-1.5 rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                    rosterViewTab === 'live'
+                      ? 'bg-white text-emerald-700 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                  <span>1. Live Active Now ({rosterSession.sessionEntries?.filter((e: any) => e.isLiveActive).length || 0})</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRosterViewTab('all')}
+                  className={`flex-1 py-1.5 rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                    rosterViewTab === 'all'
+                      ? 'bg-white text-slate-900 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <Activity className="w-3.5 h-3.5 text-indigo-500" />
+                  <span>2. Full Appearance Log ({rosterSession.sessionEntries?.length || 0})</span>
+                </button>
+              </div>
+
+              {/* Roster entries list */}
               <div className="max-h-80 overflow-y-auto space-y-2 text-xs">
                 {(!rosterSession.sessionEntries || rosterSession.sessionEntries.length === 0) ? (
                   <div className="p-8 text-center text-slate-400 italic">
-                    No students have joined this workspace yet. When students click "Start Practical Workspace", their attendance appears here live.
+                    No students have joined this workspace yet. When students click &quot;Start Practical Workspace&quot;, their attendance appears here live.
+                  </div>
+                ) : rosterViewTab === 'live' && rosterSession.sessionEntries.filter((e: any) => e.isLiveActive).length === 0 ? (
+                  <div className="p-8 text-center text-slate-400 italic">
+                    No students are currently active in the live tab right now. (Check &quot;Full Appearance Log&quot; to view students who attended earlier).
                   </div>
                 ) : (
-                  rosterSession.sessionEntries.map((entry: any) => (
-                    <div
-                      key={entry.id}
-                      className="p-3 bg-slate-50 border border-slate-200/70 rounded-xl flex items-center justify-between"
-                    >
-                      <div className="flex items-center gap-3">
-                        <span className="px-2 py-0.5 bg-indigo-50 border border-indigo-200 text-indigo-700 font-mono font-bold rounded-md text-[10px]">
-                          {entry.student?.rollNo || 'N/A'}
-                        </span>
-                        <div>
-                          <div className="font-bold text-slate-900">{entry.student?.name}</div>
-                          <div className="text-[10px] text-slate-400">{entry.student?.email}</div>
+                  rosterSession.sessionEntries
+                    .filter((entry: any) => rosterViewTab === 'all' || entry.isLiveActive)
+                    .map((entry: any) => (
+                      <div
+                        key={entry.id}
+                        className={`p-3 rounded-2xl border flex items-center justify-between transition-all ${
+                          entry.isLocked
+                            ? 'bg-rose-50/80 border-rose-300 shadow-xs'
+                            : entry.isLiveActive
+                            ? 'bg-emerald-50/40 border-emerald-200'
+                            : 'bg-slate-50 border-slate-200/70'
+                        }`}
+                      >
+                        <div className="flex items-center gap-3">
+                          <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${
+                            entry.isLocked
+                              ? 'bg-rose-500'
+                              : entry.isLiveActive
+                              ? 'bg-emerald-500 animate-ping'
+                              : 'bg-slate-300'
+                          }`} />
+                          <span className="px-2 py-0.5 bg-indigo-50 border border-indigo-200 text-indigo-700 font-mono font-bold rounded-md text-[10px]">
+                            {entry.student?.rollNo || 'N/A'}
+                          </span>
+                          <div>
+                            <div className="font-bold text-slate-900 flex items-center gap-1.5">
+                              <span>{entry.student?.name}</span>
+                              {entry.isLocked && (
+                                <span className="px-1.5 py-0.2 bg-rose-600 text-white rounded text-[9px] font-bold">
+                                  LOCKED (10/10 Tabs)
+                                </span>
+                              )}
+                              {!entry.isLocked && (entry.tabSwitchCount || 0) > 0 && (
+                                <span className="px-1.5 py-0.2 bg-amber-100 text-amber-800 border border-amber-300 rounded text-[9px] font-mono">
+                                  {entry.tabSwitchCount}/10 Tabs
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-[10px] text-slate-400 flex items-center gap-2 mt-0.5">
+                              <span>Joined: {new Date(entry.joinedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                              {entry.lastActiveAt && (
+                                <span>• Last Active: {new Date(entry.lastActiveAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          {entry.isLocked ? (
+                            <button
+                              onClick={() => handleUnlockStudent(rosterSession.id, entry.student?.id)}
+                              disabled={unlockingStudentId === entry.student?.id}
+                              className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white rounded-xl font-bold text-xs shadow-xs flex items-center gap-1 cursor-pointer transition-all"
+                              title="Authorize student to resume live lab workspace"
+                            >
+                              <Unlock className="w-3.5 h-3.5" />
+                              <span>{unlockingStudentId === entry.student?.id ? 'Unlocking...' : 'Allow to Continue'}</span>
+                            </button>
+                          ) : (
+                            <span className={`px-2 py-1 rounded-lg text-[10px] font-semibold border ${
+                              entry.isLiveActive
+                                ? 'bg-emerald-100 text-emerald-800 border-emerald-300 font-bold'
+                                : 'bg-slate-100 text-slate-600 border-slate-200'
+                            }`}>
+                              {entry.isLiveActive ? 'Live in Lab' : 'Offline / Left'}
+                            </span>
+                          )}
                         </div>
                       </div>
-                      <div className="text-right text-[10px] text-slate-500 font-mono">
-                        {new Date(entry.joinedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
-                      </div>
-                    </div>
-                  ))
+                    ))
                 )}
               </div>
 
               <div className="pt-3 border-t border-slate-100 flex justify-between items-center text-xs">
                 <span className="font-semibold text-slate-700">
-                  Total Attendees: {rosterSession.sessionEntries?.length || 0}
+                  Total Appeared: {rosterSession.sessionEntries?.length || 0} • Live Present: {rosterSession.sessionEntries?.filter((e: any) => e.isLiveActive).length || 0}
                 </span>
                 <button
                   onClick={() => setShowRosterModal(false)}

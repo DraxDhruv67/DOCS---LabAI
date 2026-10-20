@@ -41,6 +41,10 @@ export async function GET(request: Request) {
         select: {
           id: true,
           joinedAt: true,
+          lastActiveAt: true,
+          tabSwitchCount: true,
+          isLocked: true,
+          unlockedByFaculty: true,
           student: {
             select: { id: true, name: true, email: true, rollNo: true },
           },
@@ -52,8 +56,8 @@ export async function GET(request: Request) {
     orderBy: { startTime: 'desc' },
   });
 
-  // Dynamically update status based on current time
-  sessions = await Promise.all(
+  // Dynamically update status based on current time & enrich with live attendance intelligence
+  const enrichedSessions = await Promise.all(
     sessions.map(async (sess) => {
       let computedStatus = sess.status;
       const startMs = new Date(sess.startTime).getTime();
@@ -75,11 +79,31 @@ export async function GET(request: Request) {
         });
         sess.status = computedStatus;
       }
-      return sess;
+
+      // Compute Live Attendance (heartbeat within 45s) vs Total Historical Appearance
+      const entriesWithActive = sess.sessionEntries.map((e) => {
+        const lastActiveMs = e.lastActiveAt ? new Date(e.lastActiveAt).getTime() : new Date(e.joinedAt).getTime();
+        const isLiveActive = computedStatus === 'ACTIVE' && (nowMs - lastActiveMs <= 45000);
+        return {
+          ...e,
+          isLiveActive,
+        };
+      });
+
+      const liveActiveCount = entriesWithActive.filter((e) => e.isLiveActive).length;
+      const lockedStudentsCount = entriesWithActive.filter((e) => e.isLocked).length;
+
+      return {
+        ...sess,
+        sessionEntries: entriesWithActive,
+        liveActiveCount,
+        totalAppearedCount: entriesWithActive.length,
+        lockedStudentsCount,
+      };
     })
   );
 
-  return NextResponse.json({ sessions });
+  return NextResponse.json({ sessions: enrichedSessions });
 }
 
 export async function POST(request: Request) {
