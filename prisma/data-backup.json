@@ -3,7 +3,7 @@
     {
       "id": "973c77a8-c451-47e1-8b0e-76cc922d2c33",
       "yearRange": "2026-2027",
-      "isCurrent": false,
+      "isCurrent": true,
       "createdAt": "2026-08-29T16:04:24.119Z"
     },
     {
@@ -55,6 +55,106 @@
       "academicSessionId": "089ebb46-70ec-4bc2-aa80-006cbe0c3e2d",
       "departmentId": "3a9d8cb7-0976-40a7-a4dd-0a71636e4df8",
       "createdAt": "2026-09-30T06:20:10.296Z"
+    },
+    {
+      "id": "3878053a-39c5-4a9d-9d41-c66b0bdafacf",
+      "name": "SY",
+      "academicSessionId": "973c77a8-c451-47e1-8b0e-76cc922d2c33",
+      "departmentId": "a9c58b83-de1b-42c4-b422-9637cbe95ebd",
+      "createdAt": "2026-10-15T17:26:20.907Z"
+    },
+    {
+      "id": "168281e8-fa2b-4b85-a730-f35c612569e2",
+      "name": "TY",
+      "academicSessionId": "973c77a8-c451-47e1-8b0e-76cc922d2c33",
+      "departmentId": "a9c58b83-de1b-42c4-b422-9637cbe95ebd",
+      "createdAt": "2026-10-16T19:53:26.044Z"
+    }
+  ],
+  "semesters": [
+    {
+      "id": "c0c6302e-0b35-45eb-8815-ffc806f82cc9",
+      "number": 3,
+      "name": "Semester 3",
+      "studyYearId": "b5854a8e-816a-4a26-99cd-401edcd1e7e1",
+      "createdAt": "2026-10-16T19:22:38.565Z"
+    },
+    {
+      "id": "05bca946-205c-4d2a-a8c3-17a5feebee2f",
+      "number": 4,
+      "name": "Semester 4",
+      "studyYearId": "b5854a8e-816a-4a26-99cd-401edcd1e7e1",
+      "createdAt": "2026-10-16T19:22:38.582Z"
+    },
+    {
+      "id": "4fd93741-0f64-4545-97cf-1c0140f6e966",
+      "number": 5,
+      "name": "Semester 5",
+      "studyYearId": "071c85b4-127b-478d-9c76-e7acf00e687a",
+      "createdAt": "2026-10-16T19:22:38.973Z"
+    },
+    {
+      "id": "d32605ae-f430-4ce3-8736-863bbb8fde0e",
+      "number": 6,
+      "name": "Semester 6",
+      "studyYearId": "071c85b4-127b-478d-9c76-e7acf00e687a",
+      "createdAt": "2026-10-16T19:22:39.005Z"
+    },
+    {
+      "id": "d71bb129-1397-40cd-b1d2-7506502e4513",
+      "number": 3,
+      "name": "Semester 3",
+      "studyYearId": "ef18d98e-b2d8-4dec-8f2b-0d3fe6c13bad",
+      "createdAt": "2026-10-16T19:22:39.320Z"
+    },
+    {
+      "id": "d12454f8-89a2-4631-88bc-b56ba58824f0",
+      "number": 4,
+      "name": "Semester 4",
+      "studyYearId": "ef18d98e-b2d8-4dec-8f2b-0d3fe6c13bad",
+      "createdAt": "2026-10-16T19:22:39.350Z"
+    },
+    {
+      "id": "88e4481c-e6d8-4ad0-a0ef-2c2fcf7aeeb5",
+      "number": 5,
+      "name": "Semester 5",
+      "studyYearId": "4effae37-8214-4607-930e-7465ade1bf4c",
+      "createdAt": "2026-10-16T19:22:39.413Z"
+    },
+    {
+      "id": "aae1c831-8cd5-4bbc-9bcf-21ce9c3199aa",
+      "number": 6,
+      "name": "Semester 6",
+      "studyYearId": "4effae37-8214-4607-930e-7465ade1bf4c",
+      "createdAt": "2026-10-16T19:22:39.430Z"
+    },
+    {
+      "id": "1c122319-08c4-4a7e-9672-2b884822fede",
+      "number": 3,
+      "name": "Semester 3",
+      "studyYearId": "3878053a-39c5-4a9d-9d41-c66b0bdafacf",
+      "createdAt": "2026-10-16T19:22:39.445Z"
+    },
+    {
+      "id": "4823b09c-16db-4092-8dd9-1bbe26061ebc",
+      "number": 4,
+      "name": "Semester 4",
+      "studyYearId": "3878053a-39c5-4a9d-9d41-c66b0bdafacf",
+      "createdAt": "2026-10-16T19:22:39.455Z"
+    },
+    {
+      "id": "2dc37981-f8a2-43e9-93fc-becfe3b356fb",
+      "number": 5,
+      "name": "Semester 5",
+      "studyYearId": "168281e8-fa2b-4b85-a730-f35c612569e2",
+      "createdAt": "2026-10-16T19:53:26.044Z"
+    },
+    {
+      "id": "5faa3877-14a7-4c3a-b726-eba209bf1ca0",
+      "number": 6,
+      "name": "Semester 6",
+      "studyYearId": "168281e8-fa2b-4b85-a730-f35c612569e2",
+      "createdAt": "2026-10-16T19:53:26.044Z"
     }
   ],
   "divisions": [
@@ -62,13 +162,29 @@
       "id": "ad0b4af7-258f-417b-a7da-ed882e2d1c83",
       "name": "Division D",
       "studyYearId": "b5854a8e-816a-4a26-99cd-401edcd1e7e1",
+      "semesterId": "c0c6302e-0b35-45eb-8815-ffc806f82cc9",
       "createdAt": "2026-08-29T16:04:24.166Z"
     },
     {
       "id": "ecde984d-9a74-401f-8c3b-fae3ca65bcf2",
       "name": "Division D",
       "studyYearId": "ef18d98e-b2d8-4dec-8f2b-0d3fe6c13bad",
+      "semesterId": "d71bb129-1397-40cd-b1d2-7506502e4513",
       "createdAt": "2026-08-29T16:04:49.583Z"
+    },
+    {
+      "id": "ef36b308-0a6e-4428-bc89-0751a22757bc",
+      "name": "Division A",
+      "studyYearId": "3878053a-39c5-4a9d-9d41-c66b0bdafacf",
+      "semesterId": "1c122319-08c4-4a7e-9672-2b884822fede",
+      "createdAt": "2026-10-16T19:52:58.024Z"
+    },
+    {
+      "id": "c991969e-c4c4-477a-a0df-b34e0af616c0",
+      "name": "Division B",
+      "studyYearId": "3878053a-39c5-4a9d-9d41-c66b0bdafacf",
+      "semesterId": "1c122319-08c4-4a7e-9672-2b884822fede",
+      "createdAt": "2026-10-16T19:52:58.102Z"
     }
   ],
   "batches": [
@@ -95,6 +211,12 @@
       "name": "Batch A1",
       "divisionId": "ad0b4af7-258f-417b-a7da-ed882e2d1c83",
       "createdAt": "2026-09-30T06:20:35.355Z"
+    },
+    {
+      "id": "c3466f48-0243-439f-9e08-3d2b717ca0f7",
+      "name": "Batch A1",
+      "divisionId": "ef36b308-0a6e-4428-bc89-0751a22757bc",
+      "createdAt": "2026-10-16T19:53:48.752Z"
     }
   ],
   "users": [
@@ -135,7 +257,7 @@
       "departmentId": "3a9d8cb7-0976-40a7-a4dd-0a71636e4df8",
       "batchId": "25d762b2-00d0-4929-920f-d0725a7474fc",
       "createdAt": "2026-08-29T16:04:24.652Z",
-      "updatedAt": "2026-08-29T16:04:24.652Z"
+      "updatedAt": "2026-10-15T17:28:18.391Z"
     },
     {
       "id": "2e23306d-25f9-4aa2-9d6d-dd5f49e0afef",
@@ -211,6 +333,13 @@
       "maxMarks": 10,
       "criteriaJson": "[{\"category\":\"Program Logic & Code Structure\",\"marks\":5},{\"category\":\"Test Case Output Accuracy\",\"marks\":3},{\"category\":\"Viva Voce & Understanding\",\"marks\":2}]",
       "createdAt": "2026-09-30T06:29:13.125Z"
+    },
+    {
+      "id": "1552e99f-720a-48e5-8fc0-47a48eb45760",
+      "title": "ml",
+      "maxMarks": 10,
+      "criteriaJson": "[{\"category\":\"Program Logic & Code Structure\",\"marks\":5},{\"category\":\"Test Case Output Accuracy\",\"marks\":3},{\"category\":\"Viva Voce & Understanding\",\"marks\":2}]",
+      "createdAt": "2026-10-14T14:27:08.394Z"
     }
   ],
   "subjects": [
@@ -220,8 +349,29 @@
       "name": "Machine Learning",
       "departmentId": "3a9d8cb7-0976-40a7-a4dd-0a71636e4df8",
       "studyYearId": "b5854a8e-816a-4a26-99cd-401edcd1e7e1",
+      "semesterId": "c0c6302e-0b35-45eb-8815-ffc806f82cc9",
       "rubricId": "55b6547d-c062-4a82-aaee-e9dd695c6f83",
       "createdAt": "2026-08-29T16:04:24.709Z"
+    },
+    {
+      "id": "71c70f67-49bd-4858-813d-bcf3c0de3815",
+      "code": "DL201",
+      "name": "Deep Learning",
+      "departmentId": "a9c58b83-de1b-42c4-b422-9637cbe95ebd",
+      "studyYearId": "3878053a-39c5-4a9d-9d41-c66b0bdafacf",
+      "semesterId": "1c122319-08c4-4a7e-9672-2b884822fede",
+      "rubricId": null,
+      "createdAt": "2026-10-15T17:26:20.936Z"
+    },
+    {
+      "id": "4c34ad57-1492-468d-93c7-eda73a41a830",
+      "code": "CSE-03",
+      "name": "Computer networks",
+      "departmentId": "3a9d8cb7-0976-40a7-a4dd-0a71636e4df8",
+      "studyYearId": "ef18d98e-b2d8-4dec-8f2b-0d3fe6c13bad",
+      "semesterId": "d71bb129-1397-40cd-b1d2-7506502e4513",
+      "rubricId": "1552e99f-720a-48e5-8fc0-47a48eb45760",
+      "createdAt": "2026-10-15T17:28:59.382Z"
     }
   ],
   "subjectFacultyBatches": [
@@ -245,6 +395,13 @@
       "batchId": "98836ce9-c3ca-4867-a325-f4a8a9787cc0",
       "facultyId": "8e0720a9-5dcc-4c5b-b670-2e89659e5438",
       "createdAt": "2026-09-30T06:27:26.563Z"
+    },
+    {
+      "id": "d014b981-1b24-4d00-8af9-671fdc2d1db4",
+      "subjectId": "4c34ad57-1492-468d-93c7-eda73a41a830",
+      "batchId": "25d762b2-00d0-4929-920f-d0725a7474fc",
+      "facultyId": "ab5ef8bf-31db-44ee-bc8f-292ddc4095fa",
+      "createdAt": "2026-10-15T17:31:42.452Z"
     }
   ],
   "experiments": [
@@ -283,6 +440,15 @@
       "description": "",
       "labManualUrl": null,
       "createdAt": "2026-10-12T07:24:34.342Z"
+    },
+    {
+      "id": "6b3ad526-1788-4a9d-907f-6090944c755e",
+      "subjectId": "a8f9d71f-e396-4bb3-aa84-6310fd0f1db6",
+      "experimentNo": 5,
+      "title": "CNN",
+      "description": "",
+      "labManualUrl": null,
+      "createdAt": "2026-10-13T09:25:32.106Z"
     }
   ],
   "practicalQuestions": [
@@ -329,6 +495,17 @@
       "defaultCodeJson": null,
       "marks": 10,
       "createdAt": "2026-10-12T07:24:34.369Z"
+    },
+    {
+      "id": "44754efe-a198-4572-a8d9-0c980b1daf67",
+      "experimentId": "6b3ad526-1788-4a9d-907f-6090944c755e",
+      "title": "Implement CNN",
+      "description": "Write a solution for CNN.",
+      "difficulty": "MEDIUM",
+      "allowedLanguagesJson": "[\"python\",\"cpp\",\"c\",\"java\"]",
+      "defaultCodeJson": null,
+      "marks": 10,
+      "createdAt": "2026-10-13T09:25:32.125Z"
     }
   ],
   "testCases": [
@@ -359,6 +536,13 @@
       "input": "1.0 2.0 3.0",
       "expectedOutput": "1.0 2.0 3.0",
       "isHidden": false
+    },
+    {
+      "id": "c64a40b6-662d-4af0-9eae-b052d4ac396c",
+      "questionId": "44754efe-a198-4572-a8d9-0c980b1daf67",
+      "input": "1.0 2.0 3.0",
+      "expectedOutput": "1.0 2.0 3.0",
+      "isHidden": false
     }
   ],
   "practicalSessions": [
@@ -380,11 +564,23 @@
       "experimentId": "ca261ce6-227e-4501-9951-1e104b86a60c",
       "batchId": "25d762b2-00d0-4929-920f-d0725a7474fc",
       "facultyId": "ab5ef8bf-31db-44ee-bc8f-292ddc4095fa",
-      "startTime": "2026-10-01T08:30:00.000Z",
-      "endTime": "2026-10-01T10:30:00.000Z",
+      "startTime": "2026-10-15T17:32:05.785Z",
+      "endTime": "2026-10-15T17:34:21.667Z",
       "status": "COMPLETED",
       "isLeaderboardPublished": false,
       "createdAt": "2026-10-01T09:04:10.978Z"
+    },
+    {
+      "id": "3ec7915c-7792-4f7c-9747-2a42f82d9f07",
+      "subjectId": "4c34ad57-1492-468d-93c7-eda73a41a830",
+      "experimentId": "76eafcb4-4f86-4b3a-ad77-e1e7092e1723",
+      "batchId": "25d762b2-00d0-4929-920f-d0725a7474fc",
+      "facultyId": "ab5ef8bf-31db-44ee-bc8f-292ddc4095fa",
+      "startTime": "2026-10-15T17:30:00.000Z",
+      "endTime": "2026-10-15T18:00:38.606Z",
+      "status": "COMPLETED",
+      "isLeaderboardPublished": false,
+      "createdAt": "2026-10-15T17:34:47.849Z"
     }
   ],
   "sessionEntries": [
@@ -513,6 +709,84 @@
       "sessionId": "9efacc59-7448-4f38-b6a0-b5d7667b20f1",
       "studentId": "b0f37aac-68e3-4a68-aaf4-8213b972faa4",
       "joinedAt": "2026-10-12T07:20:44.552Z"
+    },
+    {
+      "id": "7029c015-617d-4201-ad29-d75706774e85",
+      "sessionId": "9efacc59-7448-4f38-b6a0-b5d7667b20f1",
+      "studentId": "b0f37aac-68e3-4a68-aaf4-8213b972faa4",
+      "joinedAt": "2026-10-13T08:41:31.863Z"
+    },
+    {
+      "id": "68cad1d1-49a8-4947-838b-26cd6f5fdad6",
+      "sessionId": "9efacc59-7448-4f38-b6a0-b5d7667b20f1",
+      "studentId": "b0f37aac-68e3-4a68-aaf4-8213b972faa4",
+      "joinedAt": "2026-10-13T08:54:38.519Z"
+    },
+    {
+      "id": "c3db8179-7823-44ea-8571-84e3e423baf9",
+      "sessionId": "9efacc59-7448-4f38-b6a0-b5d7667b20f1",
+      "studentId": "b0f37aac-68e3-4a68-aaf4-8213b972faa4",
+      "joinedAt": "2026-10-13T09:28:42.695Z"
+    },
+    {
+      "id": "b4f45c91-406d-4a19-882b-8b7ab728c57c",
+      "sessionId": "9efacc59-7448-4f38-b6a0-b5d7667b20f1",
+      "studentId": "b0f37aac-68e3-4a68-aaf4-8213b972faa4",
+      "joinedAt": "2026-10-14T14:24:38.149Z"
+    },
+    {
+      "id": "ef14c828-facb-4b4c-8671-6293b1ee3453",
+      "sessionId": "dd3455cd-643b-499d-b169-a79fd7dce775",
+      "studentId": "b0f37aac-68e3-4a68-aaf4-8213b972faa4",
+      "joinedAt": "2026-10-14T14:24:43.320Z"
+    },
+    {
+      "id": "f5420e14-7912-415b-9e59-a165fcd11845",
+      "sessionId": "9efacc59-7448-4f38-b6a0-b5d7667b20f1",
+      "studentId": "b0f37aac-68e3-4a68-aaf4-8213b972faa4",
+      "joinedAt": "2026-10-15T07:14:26.144Z"
+    },
+    {
+      "id": "633e232d-1908-41ec-a20b-05bab793da9c",
+      "sessionId": "9efacc59-7448-4f38-b6a0-b5d7667b20f1",
+      "studentId": "b0f37aac-68e3-4a68-aaf4-8213b972faa4",
+      "joinedAt": "2026-10-15T07:26:53.212Z"
+    },
+    {
+      "id": "76e28bb5-620d-4a9e-ad83-91e4c092a43c",
+      "sessionId": "9efacc59-7448-4f38-b6a0-b5d7667b20f1",
+      "studentId": "b0f37aac-68e3-4a68-aaf4-8213b972faa4",
+      "joinedAt": "2026-10-15T07:42:02.441Z"
+    },
+    {
+      "id": "10d7e8c3-9130-4443-9357-27732a3f6206",
+      "sessionId": "9efacc59-7448-4f38-b6a0-b5d7667b20f1",
+      "studentId": "b0f37aac-68e3-4a68-aaf4-8213b972faa4",
+      "joinedAt": "2026-10-15T07:42:10.051Z"
+    },
+    {
+      "id": "9c70c87d-c47b-49a9-bbb0-2a27df7ae279",
+      "sessionId": "9efacc59-7448-4f38-b6a0-b5d7667b20f1",
+      "studentId": "b0f37aac-68e3-4a68-aaf4-8213b972faa4",
+      "joinedAt": "2026-10-15T07:42:40.072Z"
+    },
+    {
+      "id": "020fa9e7-9422-413e-be33-03c85d6429c3",
+      "sessionId": "9efacc59-7448-4f38-b6a0-b5d7667b20f1",
+      "studentId": "b0f37aac-68e3-4a68-aaf4-8213b972faa4",
+      "joinedAt": "2026-10-15T17:23:11.804Z"
+    },
+    {
+      "id": "b147215a-f728-44bb-9fb4-f576c032eb61",
+      "sessionId": "9efacc59-7448-4f38-b6a0-b5d7667b20f1",
+      "studentId": "b0f37aac-68e3-4a68-aaf4-8213b972faa4",
+      "joinedAt": "2026-10-15T17:32:26.346Z"
+    },
+    {
+      "id": "4c50e0de-bace-4ba1-9707-c62c9217cd40",
+      "sessionId": "3ec7915c-7792-4f7c-9747-2a42f82d9f07",
+      "studentId": "b0f37aac-68e3-4a68-aaf4-8213b972faa4",
+      "joinedAt": "2026-10-15T17:35:25.301Z"
     }
   ],
   "attempts": [
@@ -1251,6 +1525,150 @@
       "aiSuggestions": "✨ Excellent execution! Code passed all 1 test cases safely inside the isolated container.",
       "score": 10,
       "createdAt": "2026-10-12T07:21:25.392Z"
+    },
+    {
+      "id": "be6d2ec2-ef79-488d-8033-dc89bc81a562",
+      "sessionId": "9efacc59-7448-4f38-b6a0-b5d7667b20f1",
+      "studentId": "b0f37aac-68e3-4a68-aaf4-8213b972faa4",
+      "questionId": "75653f9a-12ea-4130-a2af-960c49786411",
+      "attemptNumber": 18,
+      "code": "def solve():\n    # Read input and implement your solution\n    import sys\n    lines = sys.stdin.read().splitlines()\n   print(\"hello\")\n\nif __name__ == \"__main__\":\n    solve()",
+      "language": "python",
+      "status": "RUNTIME_ERROR",
+      "executionTime": 3382,
+      "memoryUsed": 61,
+      "testResultsJson": "[{\"input\":\"hello world\",\"expectedOutput\":\"hello world\",\"actualOutput\":\"File \\\"/app/solution.py\\\", line 5\\n    print(\\\"hello\\\")\\n                  ^\\nIndentationError: unindent does not match any outer indentation level\",\"passed\":false,\"isHidden\":false}]",
+      "aiSuggestions": "⚠️ Runtime exception occurred. Check for infinite loops, out-of-bounds array access, or unhandled nulls.",
+      "score": 0,
+      "createdAt": "2026-10-13T09:33:10.263Z"
+    },
+    {
+      "id": "fd5be1d6-30fa-48f2-bd0c-5f9a3bf96e17",
+      "sessionId": "9efacc59-7448-4f38-b6a0-b5d7667b20f1",
+      "studentId": "b0f37aac-68e3-4a68-aaf4-8213b972faa4",
+      "questionId": "75653f9a-12ea-4130-a2af-960c49786411",
+      "attemptNumber": 19,
+      "code": "def solve():\n    # Read input and implement your solution\n    print(\"hellow world\")\n\nif __name__ == \"__main__\":\n    solve()",
+      "language": "python",
+      "status": "FAILED",
+      "executionTime": 1782,
+      "memoryUsed": 31,
+      "testResultsJson": "[{\"input\":\"hello world\",\"expectedOutput\":\"hello world\",\"actualOutput\":\"hellow world\",\"passed\":false,\"isHidden\":false}]",
+      "aiSuggestions": "🔍 Logical mismatch detected: Passed 0/1 test cases. Verify edge case formatting and boundaries.",
+      "score": 0,
+      "createdAt": "2026-10-13T09:34:02.044Z"
+    },
+    {
+      "id": "8ece88ab-9459-48e2-9832-d35d82674c83",
+      "sessionId": "9efacc59-7448-4f38-b6a0-b5d7667b20f1",
+      "studentId": "b0f37aac-68e3-4a68-aaf4-8213b972faa4",
+      "questionId": "75653f9a-12ea-4130-a2af-960c49786411",
+      "attemptNumber": 20,
+      "code": "def solve():\n    # Read input and implement your solution\n    print(\"hello world\")\n\nif __name__ == \"__main__\":\n    solve()",
+      "language": "python",
+      "status": "PASSED",
+      "executionTime": 1825,
+      "memoryUsed": 30,
+      "testResultsJson": "[{\"input\":\"hello world\",\"expectedOutput\":\"hello world\",\"actualOutput\":\"hello world\",\"passed\":true,\"isHidden\":false}]",
+      "aiSuggestions": "✨ Excellent execution! Code passed all 1 test cases safely inside the isolated container.",
+      "score": 10,
+      "createdAt": "2026-10-13T09:34:14.965Z"
+    },
+    {
+      "id": "5da3fa06-9f6f-4d4e-8449-e3ff09cc4f95",
+      "sessionId": "9efacc59-7448-4f38-b6a0-b5d7667b20f1",
+      "studentId": "b0f37aac-68e3-4a68-aaf4-8213b972faa4",
+      "questionId": "75653f9a-12ea-4130-a2af-960c49786411",
+      "attemptNumber": 21,
+      "code": "def solve():\n    print(\"hello world\")\n\nif __name__ == \"__main__\":\n    solve()\n",
+      "language": "python",
+      "status": "RUNTIME_ERROR",
+      "executionTime": 5046,
+      "memoryUsed": 18,
+      "testResultsJson": "[{\"input\":\"hello world\",\"expectedOutput\":\"hello world\",\"actualOutput\":\"Time Limit Exceeded\",\"passed\":false,\"isHidden\":false}]",
+      "aiSuggestions": "⚠️ Runtime exception occurred. Check for infinite loops, out-of-bounds array access, or unhandled nulls.",
+      "score": 0,
+      "createdAt": "2026-10-19T05:05:36.830Z"
+    },
+    {
+      "id": "a841f43f-d0ae-4bf1-a18e-fb75dd17b56a",
+      "sessionId": "9efacc59-7448-4f38-b6a0-b5d7667b20f1",
+      "studentId": "b0f37aac-68e3-4a68-aaf4-8213b972faa4",
+      "questionId": "75653f9a-12ea-4130-a2af-960c49786411",
+      "attemptNumber": 22,
+      "code": "def solve():\n    print(\"hello world\")\n\nif __name__ == \"__main__\":\n    solve()\n",
+      "language": "python",
+      "status": "RUNTIME_ERROR",
+      "executionTime": 5054,
+      "memoryUsed": 30,
+      "testResultsJson": "[{\"input\":\"hello world\",\"expectedOutput\":\"hello world\",\"actualOutput\":\"Time Limit Exceeded\",\"passed\":false,\"isHidden\":false}]",
+      "aiSuggestions": "⚠️ Runtime exception occurred. Check for infinite loops, out-of-bounds array access, or unhandled nulls.",
+      "score": 0,
+      "createdAt": "2026-10-19T05:05:46.314Z"
+    },
+    {
+      "id": "68eef19f-335b-4ddb-9072-dc806f22520c",
+      "sessionId": "9efacc59-7448-4f38-b6a0-b5d7667b20f1",
+      "studentId": "b0f37aac-68e3-4a68-aaf4-8213b972faa4",
+      "questionId": "75653f9a-12ea-4130-a2af-960c49786411",
+      "attemptNumber": 23,
+      "code": "def solve():\n    print(\"hello world\")\n\nif __name__ == \"__main__\":\n    solve()\n",
+      "language": "python",
+      "status": "PASSED",
+      "executionTime": 2910,
+      "memoryUsed": 57,
+      "testResultsJson": "[{\"input\":\"hello world\",\"expectedOutput\":\"hello world\",\"actualOutput\":\"hello world\",\"passed\":true,\"isHidden\":false}]",
+      "aiSuggestions": "✨ Excellent execution! Code passed all 1 test cases safely inside the isolated container.",
+      "score": 10,
+      "createdAt": "2026-10-19T05:06:57.394Z"
+    },
+    {
+      "id": "0124bb2b-9f36-4ea9-8657-a00f3463fcfb",
+      "sessionId": "9efacc59-7448-4f38-b6a0-b5d7667b20f1",
+      "studentId": "b0f37aac-68e3-4a68-aaf4-8213b972faa4",
+      "questionId": "73579a39-1998-455b-bb9b-ce25ccb356c4",
+      "attemptNumber": 3,
+      "code": "def solve():\n    print(\"HELLO DYP\")\n\nif __name__ == \"__main__\":\n    solve()",
+      "language": "python",
+      "status": "FAILED",
+      "executionTime": 1755,
+      "memoryUsed": 30,
+      "testResultsJson": "[{\"input\":\"hello dyp\",\"expectedOutput\":\"hello dyp\",\"actualOutput\":\"HELLO DYP\",\"passed\":false,\"isHidden\":false}]",
+      "aiSuggestions": "🔍 Logical mismatch detected: Passed 0/1 test cases. Verify edge case formatting and boundaries.",
+      "score": 0,
+      "createdAt": "2026-10-19T05:08:37.225Z"
+    },
+    {
+      "id": "ac8cd7f7-9945-4294-b4bd-34333623330d",
+      "sessionId": "9efacc59-7448-4f38-b6a0-b5d7667b20f1",
+      "studentId": "b0f37aac-68e3-4a68-aaf4-8213b972faa4",
+      "questionId": "75653f9a-12ea-4130-a2af-960c49786411",
+      "attemptNumber": 24,
+      "code": "print(\"hello\")\n",
+      "language": "python",
+      "status": "RUNTIME_ERROR",
+      "executionTime": 5041,
+      "memoryUsed": 19,
+      "testResultsJson": "[{\"input\":\"hello world\",\"expectedOutput\":\"hello world\",\"actualOutput\":\"Time Limit Exceeded\",\"passed\":false,\"isHidden\":false}]",
+      "aiSuggestions": "⚠️ Runtime exception occurred. Check for infinite loops, out-of-bounds array access, or unhandled nulls.",
+      "score": 0,
+      "createdAt": "2026-10-19T06:11:34.056Z"
+    },
+    {
+      "id": "ee3d1689-afac-4742-a1b5-3ffa3677ec0e",
+      "sessionId": "9efacc59-7448-4f38-b6a0-b5d7667b20f1",
+      "studentId": "b0f37aac-68e3-4a68-aaf4-8213b972faa4",
+      "questionId": "75653f9a-12ea-4130-a2af-960c49786411",
+      "attemptNumber": 25,
+      "code": "print(\"hello world\")\n",
+      "language": "python",
+      "status": "PASSED",
+      "executionTime": 2870,
+      "memoryUsed": 44,
+      "testResultsJson": "[{\"input\":\"hello world\",\"expectedOutput\":\"hello world\",\"actualOutput\":\"hello world\",\"passed\":true,\"isHidden\":false}]",
+      "aiSuggestions": "✨ Excellent execution! Code passed all 1 test cases safely inside the isolated container.",
+      "score": 10,
+      "createdAt": "2026-10-19T06:11:48.144Z"
     }
   ],
   "submissions": [
@@ -1295,7 +1713,7 @@
       "sessionId": "9efacc59-7448-4f38-b6a0-b5d7667b20f1",
       "studentId": "b0f37aac-68e3-4a68-aaf4-8213b972faa4",
       "questionId": "75653f9a-12ea-4130-a2af-960c49786411",
-      "finalAttemptId": "73a070ee-0edb-45fe-aca8-bb90a4008e32",
+      "finalAttemptId": "ee3d1689-afac-4742-a1b5-3ffa3677ec0e",
       "totalScore": 10,
       "rubricScoresJson": null,
       "plagiarismScore": null,
@@ -1307,8 +1725,8 @@
       "sessionId": "9efacc59-7448-4f38-b6a0-b5d7667b20f1",
       "studentId": "b0f37aac-68e3-4a68-aaf4-8213b972faa4",
       "questionId": "73579a39-1998-455b-bb9b-ce25ccb356c4",
-      "finalAttemptId": "9caaf293-6343-435b-8d74-ea93d1167862",
-      "totalScore": 10,
+      "finalAttemptId": "0124bb2b-9f36-4ea9-8657-a00f3463fcfb",
+      "totalScore": 0,
       "rubricScoresJson": null,
       "plagiarismScore": null,
       "status": "SUBMITTED",
@@ -1354,6 +1772,7 @@
       "academicSessionId": "973c77a8-c451-47e1-8b0e-76cc922d2c33",
       "departmentId": "3a9d8cb7-0976-40a7-a4dd-0a71636e4df8",
       "studyYearId": "b5854a8e-816a-4a26-99cd-401edcd1e7e1",
+      "semesterId": null,
       "divisionId": "ad0b4af7-258f-417b-a7da-ed882e2d1c83",
       "batchId": "25d762b2-00d0-4929-920f-d0725a7474fc",
       "subjectId": "a8f9d71f-e396-4bb3-aa84-6310fd0f1db6",
@@ -1369,6 +1788,7 @@
       "academicSessionId": "089ebb46-70ec-4bc2-aa80-006cbe0c3e2d",
       "departmentId": "3a9d8cb7-0976-40a7-a4dd-0a71636e4df8",
       "studyYearId": "b5854a8e-816a-4a26-99cd-401edcd1e7e1",
+      "semesterId": null,
       "divisionId": "ad0b4af7-258f-417b-a7da-ed882e2d1c83",
       "batchId": "25d762b2-00d0-4929-920f-d0725a7474fc",
       "subjectId": "a8f9d71f-e396-4bb3-aa84-6310fd0f1db6",
@@ -1384,6 +1804,7 @@
       "academicSessionId": "089ebb46-70ec-4bc2-aa80-006cbe0c3e2d",
       "departmentId": "3a9d8cb7-0976-40a7-a4dd-0a71636e4df8",
       "studyYearId": "b5854a8e-816a-4a26-99cd-401edcd1e7e1",
+      "semesterId": null,
       "divisionId": "ad0b4af7-258f-417b-a7da-ed882e2d1c83",
       "batchId": "25d762b2-00d0-4929-920f-d0725a7474fc",
       "subjectId": "a8f9d71f-e396-4bb3-aa84-6310fd0f1db6",

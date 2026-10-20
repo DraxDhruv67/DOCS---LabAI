@@ -29,6 +29,11 @@ async function importAll() {
     await prisma.studyYear.upsert({ where: { id: item.id }, update: {}, create: item });
   }
 
+  // 3.5. Semesters
+  for (const item of data.semesters || []) {
+    await prisma.semester.upsert({ where: { id: item.id }, update: {}, create: item });
+  }
+
   // 4. Divisions
   for (const item of data.divisions || []) {
     await prisma.division.upsert({ where: { id: item.id }, update: {}, create: item });

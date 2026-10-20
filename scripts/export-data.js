@@ -11,6 +11,7 @@ async function exportAll() {
     academicSessions: await prisma.academicSession.findMany(),
     departments: await prisma.department.findMany(),
     studyYears: await prisma.studyYear.findMany(),
+    semesters: await prisma.semester.findMany(),
     divisions: await prisma.division.findMany(),
     batches: await prisma.batch.findMany(),
     users: await prisma.user.findMany(),
