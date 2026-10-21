@@ -28,6 +28,7 @@ echo "[2/6] Pre-pulling execution sandbox container images..."
 docker pull python:3.10-slim
 docker pull gcc:latest
 docker pull node:18-alpine
+docker pull eclipse-temurin:17-jdk-alpine
 
 # 3. Ensure Environment File Exists
 if [ ! -f .env ]; then

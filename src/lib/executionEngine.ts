@@ -103,7 +103,7 @@ export async function executeCode(
       compileCommand = ['g++', 'solution.cpp', '-o', 'solution'];
       runCommand = ['./solution'];
     } else if (normalizedLang === 'java') {
-      containerImage = 'openjdk:17-slim';
+      containerImage = 'eclipse-temurin:17-jdk-alpine';
       fileName = 'Main.java';
       compileCommand = ['javac', 'Main.java'];
       runCommand = ['java', 'Main'];

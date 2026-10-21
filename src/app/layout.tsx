@@ -3,7 +3,7 @@ import './globals.css';
 
 export const metadata: Metadata = {
   title: 'DOCS V1 — Academic Laboratory Platform',
-  description: 'Digital Academic Laboratory & Coding Workspace for Institutions',
+  description: 'Digital Academic Laboratory & Coding Workspace',
 };
 
 export default function RootLayout({
