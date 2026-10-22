@@ -121,6 +121,7 @@ export default function AdminDashboard() {
   const [userRollNo, setUserRollNo] = useState('');
   const [userEmployeeId, setUserEmployeeId] = useState('');
   const [userDeptId, setUserDeptId] = useState('');
+  const [userStudyYearId, setUserStudyYearId] = useState('');
   const [userBatchId, setUserBatchId] = useState('');
 
   // Subject form
@@ -543,6 +544,30 @@ export default function AdminDashboard() {
     loadAllData();
   };
 
+  // Full academic lineage mapping for robust department and study-year batch filtering
+  const allBatchesWithLineage = departments.flatMap((dept) =>
+    (dept.studyYears || []).flatMap((sy: any) => {
+      const divMap = new Map<string, any>();
+      (sy.divisions || []).forEach((d: any) => divMap.set(d.id, d));
+      (sy.semesters || []).forEach((sem: any) => {
+        (sem.divisions || []).forEach((d: any) => divMap.set(d.id, d));
+      });
+
+      return Array.from(divMap.values()).flatMap((div: any) =>
+        (div.batches || []).map((b: any) => ({
+          ...b,
+          departmentId: dept.id,
+          departmentName: dept.name,
+          departmentCode: dept.code,
+          studyYearId: sy.id,
+          studyYearName: sy.name,
+          divisionId: div.id,
+          divisionName: div.name,
+        }))
+      );
+    })
+  );
+
   const handleSaveUser = async (e: React.FormEvent) => {
     e.preventDefault();
     const payload = {
@@ -552,27 +577,38 @@ export default function AdminDashboard() {
       role: userRole,
       rollNo: userRollNo,
       employeeId: userEmployeeId,
-      departmentId: userDeptId,
-      batchId: userBatchId,
+      departmentId: userDeptId || null,
+      batchId: userRole === 'STUDENT' ? (userBatchId || null) : null,
     };
 
-    if (editingUser) {
-      await fetch(`/api/admin/users/${editingUser.id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-    } else {
-      await fetch('/api/admin/users', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-    }
+    try {
+      let res;
+      if (editingUser) {
+        res = await fetch(`/api/admin/users/${editingUser.id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+      } else {
+        res = await fetch('/api/admin/users', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+      }
 
-    setShowUserModal(false);
-    setEditingUser(null);
-    loadAllData();
+      const resData = await res.json();
+      if (!res.ok) {
+        alert(resData.error || 'Failed to save user');
+        return;
+      }
+
+      setShowUserModal(false);
+      setEditingUser(null);
+      loadAllData();
+    } catch (err: any) {
+      alert(err.message || 'Error saving user');
+    }
   };
 
   const openCreateUserModal = () => {
@@ -584,6 +620,7 @@ export default function AdminDashboard() {
     setUserRollNo('');
     setUserEmployeeId('');
     setUserDeptId(departments[0]?.id || '');
+    setUserStudyYearId('');
     setUserBatchId('');
     setShowUserModal(true);
   };
@@ -596,8 +633,15 @@ export default function AdminDashboard() {
     setUserRole(targetUser.role || 'STUDENT');
     setUserRollNo(targetUser.rollNo || '');
     setUserEmployeeId(targetUser.employeeId || '');
-    setUserDeptId(targetUser.department?.id || targetUser.departmentId || '');
-    setUserBatchId(targetUser.batch?.id || targetUser.batchId || '');
+
+    const userBatchTargetId = targetUser.batch?.id || targetUser.batchId || '';
+    const lineage = allBatchesWithLineage.find((b) => b.id === userBatchTargetId);
+    const resolvedDeptId = lineage?.departmentId || targetUser.department?.id || targetUser.departmentId || departments[0]?.id || '';
+    const resolvedSyId = lineage?.studyYearId || '';
+
+    setUserDeptId(resolvedDeptId);
+    setUserStudyYearId(resolvedSyId);
+    setUserBatchId(userBatchTargetId);
     setShowUserModal(true);
   };
 
@@ -1283,7 +1327,7 @@ export default function AdminDashboard() {
                                 <td className="py-3 px-4">
                                   {u.batch ? (
                                     <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-indigo-50 border border-indigo-200 text-indigo-700 text-[11px] font-semibold rounded-md">
-                                      {u.batch.name} — {u.batch.division?.name || 'Div D'}
+                                      {u.batch.name}{u.batch.division?.name ? ` — ${u.batch.division.name}` : ''}
                                     </span>
                                   ) : (
                                     <span className="text-slate-400 italic text-[11px]">Unallocated</span>
@@ -1463,7 +1507,7 @@ export default function AdminDashboard() {
                           </td>
                           <td className="py-3.5 px-5">
                             <span className="px-2.5 py-1 bg-slate-50 border border-slate-200 text-slate-800 font-medium rounded-lg">
-                              {a.batch?.name} ({a.batch?.division?.name || 'Div D'})
+                              {a.batch?.name}{a.batch?.division?.name ? ` (${a.batch.division.name})` : ''}
                             </span>
                           </td>
                           <td className="py-3.5 px-5">
@@ -2636,7 +2680,7 @@ export default function AdminDashboard() {
                   >
                     {allBatches.map((b) => (
                       <option key={b.id} value={b.id}>
-                        {b.name} ({b.division?.name || 'Div D'})
+                        {b.name}{b.division?.name ? ` (${b.division.name})` : ''}
                       </option>
                     ))}
                   </select>
@@ -2829,7 +2873,11 @@ export default function AdminDashboard() {
                   <label className="block text-slate-500 mb-1 font-medium">Department</label>
                   <select
                     value={userDeptId}
-                    onChange={(e) => setUserDeptId(e.target.value)}
+                    onChange={(e) => {
+                      setUserDeptId(e.target.value);
+                      setUserStudyYearId('');
+                      setUserBatchId('');
+                    }}
                     className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white"
                   >
                     <option value="">Select Department</option>
@@ -2841,23 +2889,62 @@ export default function AdminDashboard() {
                   </select>
                 </div>
 
-                {userRole === 'STUDENT' && (
-                  <div>
-                    <label className="block text-slate-500 mb-1 font-medium">Allocated Batch</label>
-                    <select
-                      value={userBatchId}
-                      onChange={(e) => setUserBatchId(e.target.value)}
-                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white"
-                    >
-                      <option value="">Select Batch</option>
-                      {allBatches.map((b) => (
-                        <option key={b.id} value={b.id}>
-                          {b.name} ({b.division?.name || 'Div D'})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                )}
+                {userRole === 'STUDENT' && (() => {
+                  const selectedDept = departments.find((d) => d.id === userDeptId);
+                  const availableStudyYears = selectedDept?.studyYears || [];
+                  const filteredBatches = allBatchesWithLineage.filter((b) => {
+                    if (userDeptId && b.departmentId !== userDeptId) return false;
+                    if (userStudyYearId && b.studyYearId !== userStudyYearId) return false;
+                    return true;
+                  });
+
+                  return (
+                    <div className="space-y-4">
+                      <div>
+                        <label className="block text-slate-500 mb-1 font-medium">Academic Year (Filter Batches)</label>
+                        <select
+                          value={userStudyYearId}
+                          onChange={(e) => {
+                            setUserStudyYearId(e.target.value);
+                            setUserBatchId('');
+                          }}
+                          className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white"
+                        >
+                          <option value="">
+                            {selectedDept ? `All Academic Years (${selectedDept.code})` : 'All Academic Years'}
+                          </option>
+                          {availableStudyYears.map((sy: any) => (
+                            <option key={sy.id} value={sy.id}>
+                              {sy.name}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-slate-500 mb-1 font-medium">
+                          Allocated Batch ({filteredBatches.length} available)
+                        </label>
+                        <select
+                          value={userBatchId}
+                          onChange={(e) => setUserBatchId(e.target.value)}
+                          className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white"
+                        >
+                          <option value="">Select Batch</option>
+                          {filteredBatches.length === 0 ? (
+                            <option value="" disabled>No batches found for selected Department/Year</option>
+                          ) : (
+                            filteredBatches.map((b) => (
+                              <option key={b.id} value={b.id}>
+                                {b.name} — {b.divisionName} ({b.studyYearName})
+                              </option>
+                            ))
+                          )}
+                        </select>
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-100">
                   <button
@@ -2911,7 +2998,7 @@ export default function AdminDashboard() {
                   >
                     {allBatches.map((b) => (
                       <option key={b.id} value={b.id}>
-                        {b.name} ({b.division?.name || 'Div D'})
+                        {b.name}{b.division?.name ? ` (${b.division.name})` : ''}
                       </option>
                     ))}
                   </select>

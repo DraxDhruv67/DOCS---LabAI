@@ -21,7 +21,11 @@ export async function GET() {
             division: {
               include: {
                 studyYear: true,
-                semester: true,
+                semester: {
+                  include: {
+                    studyYear: true,
+                  },
+                },
               },
             },
           },
@@ -85,8 +89,8 @@ export async function GET() {
           name: user.batch.name,
           division: user.batch.division ? {
             name: user.batch.division.name,
-            studyYear: user.batch.division.studyYear?.name,
-            semester: user.batch.division.semester?.name,
+            studyYear: user.batch.division.studyYear?.name || user.batch.division.semester?.studyYear?.name || null,
+            semester: user.batch.division.semester?.name || null,
           } : null,
         } : null,
       },

@@ -660,7 +660,7 @@ export default function FacultyDashboard() {
                     <div className="flex flex-wrap gap-2">
                       {(subj.facultyAllocations || []).map((fa: any) => (
                         <span key={fa.id} className="px-3 py-1 bg-slate-50 border border-slate-200 text-slate-700 text-xs font-medium rounded-lg">
-                          {fa.batch?.name} ({fa.batch?.division?.name || 'Div D'})
+                          {fa.batch?.name}{fa.batch?.division?.name ? ` (${fa.batch.division.name})` : ''}
                         </span>
                       ))}
                     </div>
@@ -863,7 +863,7 @@ export default function FacultyDashboard() {
                         <td className="py-3.5 px-5 text-slate-800">{sess.experiment?.title || 'Experiment'}</td>
                         <td className="py-3.5 px-5">
                           <span className="px-2.5 py-0.5 bg-slate-100 border border-slate-200 rounded-lg text-slate-700 font-medium">
-                            {sess.batch?.name || 'Batch 1'}
+                            {sess.batch?.name || 'All Batches'}
                           </span>
                         </td>
                         <td className="py-3.5 px-5 text-slate-500 font-mono text-[11px]">

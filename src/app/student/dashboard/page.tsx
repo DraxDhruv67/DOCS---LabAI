@@ -942,13 +942,13 @@ export default function StudentDashboard() {
               </h1>
               <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 pt-0.5">
                 <span className="px-2.5 py-1 rounded-lg bg-slate-100 font-mono text-slate-700 font-semibold">
-                  Roll No: {user.rollNo || '21DS05'}
+                  Roll No: {user.rollNo || '—'}
                 </span>
                 <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-medium">
-                  {user.batch?.name || 'Batch 1'} ({user.batch?.division?.name || 'Div D'})
+                  {user.batch ? `${user.batch.name} (${user.batch.division?.name || 'No Division'})` : 'Unallocated Batch'}
                 </span>
                 <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-medium">
-                  CSE (Data Science)
+                  {user.department?.name || user.department?.code || 'CSE'}
                 </span>
               </div>
             </div>
@@ -1426,18 +1426,23 @@ export default function StudentDashboard() {
                 <div className="p-4 bg-slate-50 border border-slate-200/70 rounded-2xl space-y-1">
                   <div className="text-slate-400 font-semibold uppercase text-[10px]">Academic Year & Class</div>
                   <div className="font-bold text-slate-900 text-sm">
-                    {profileData?.user?.batch?.division?.studyYear || 'Third Year (TY)'}
+                    {profileData?.user?.batch?.division?.studyYear || user?.batch?.division?.studyYear?.name || '—'}
                   </div>
                   <div className="text-slate-500 text-[11px]">
-                    {profileData?.user?.batch?.division?.semester || 'Semester 5'}
+                    {profileData?.user?.batch?.division?.semester || user?.batch?.division?.semester?.name || '—'}
                   </div>
                 </div>
 
                 <div className="p-4 bg-slate-50 border border-slate-200/70 rounded-2xl space-y-1">
                   <div className="text-slate-400 font-semibold uppercase text-[10px]">Division & Batch</div>
                   <div className="font-bold text-slate-900 text-sm">
-                    {profileData?.user?.batch?.division?.name ? `${profileData.user.batch.division.name} • ` : ''}
-                    {profileData?.user?.batch?.name || 'Batch 1'}
+                    {profileData?.user?.batch ? (
+                      `${profileData.user.batch.division?.name ? `${profileData.user.batch.division.name} • ` : ''}${profileData.user.batch.name}`
+                    ) : user?.batch ? (
+                      `${user.batch.division?.name ? `${user.batch.division.name} • ` : ''}${user.batch.name}`
+                    ) : (
+                      'Unallocated'
+                    )}
                   </div>
                   <div className="text-slate-500 text-[11px]">Assigned Lab Cohort</div>
                 </div>
