@@ -14,9 +14,20 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Session ID is required' }, { status: 400 });
   }
 
-  const session = await prisma.practicalSession.findUnique({ where: { id: sessionId } });
+  const session = await prisma.practicalSession.findUnique({
+    where: { id: sessionId },
+    include: { batch: { include: { division: true } } },
+  });
   if (!session) {
     return NextResponse.json({ error: 'Practical session not found' }, { status: 404 });
+  }
+
+  // Strict Security Isolation: Prevent cross-batch entry
+  if (session.batchId !== user.batchId) {
+    const sessionBatchName = session.batch?.name ? `${session.batch.name} (${session.batch.division?.name || ''})` : 'another batch';
+    return NextResponse.json({
+      error: `Access Denied: This laboratory session is allocated to ${sessionBatchName}. You are not assigned to this cohort.`,
+    }, { status: 403 });
   }
 
   let entry = await prisma.sessionEntry.findUnique({

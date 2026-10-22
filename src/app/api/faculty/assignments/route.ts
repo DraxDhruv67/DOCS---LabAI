@@ -16,6 +16,15 @@ export async function GET(request: Request) {
   if (subjectId) whereClause.subjectId = subjectId;
   if (batchId) whereClause.batchId = batchId;
 
+  // Strict Academic Isolation: Students only view assignments for their batch (or general department assignments)
+  if (user.role === 'STUDENT') {
+    if (user.batchId) {
+      whereClause.OR = [{ batchId: user.batchId }, { batchId: null }];
+    } else {
+      whereClause.batchId = 'unallocated_sentinel_id';
+    }
+  }
+
   const assignments = await prisma.assignment.findMany({
     where: whereClause,
     include: {

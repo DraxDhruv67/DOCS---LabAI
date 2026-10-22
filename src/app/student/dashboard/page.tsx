@@ -303,11 +303,13 @@ export default function StudentDashboard() {
         }
       });
 
-    fetch('/api/faculty/sessions')
+    const sessionsUrl = currentUser.batchId ? `/api/faculty/sessions?batchId=${currentUser.batchId}` : '/api/faculty/sessions';
+    fetch(sessionsUrl)
       .then((res) => res.json())
       .then((d) => setSessions(d.sessions || []));
 
-    fetch('/api/faculty/assignments')
+    const assignmentsUrl = currentUser.batchId ? `/api/faculty/assignments?batchId=${currentUser.batchId}` : '/api/faculty/assignments';
+    fetch(assignmentsUrl)
       .then((res) => res.json())
       .then((d) => setAssignments(d.assignments || []));
 
