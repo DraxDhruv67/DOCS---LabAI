@@ -39,6 +39,39 @@ export async function POST(request: Request) {
     },
   });
 
+  // Strict Live-Lab Attendance Enforcement:
+  // Attendance (sessionEntry creation) is ONLY recorded when the session is currently live (ACTIVE).
+  if (session.status !== 'ACTIVE') {
+    if (!entry) {
+      // Session is SCHEDULED or COMPLETED and student did not attend while live.
+      // Do NOT create an attendance record.
+      return NextResponse.json({
+        success: true,
+        isLive: false,
+        attendanceRecorded: false,
+        entry: null,
+        isLocked: false,
+        tabSwitchCount: 0,
+        unlockedByFaculty: false,
+        message: session.status === 'SCHEDULED'
+          ? 'Session is scheduled and not yet live. Attendance is only recorded during live sessions.'
+          : 'Session is completed. Attendance was not recorded as you did not attend during the live session.',
+      });
+    } else {
+      // Student previously attended during live session; retain their attendance record
+      return NextResponse.json({
+        success: true,
+        isLive: false,
+        attendanceRecorded: true,
+        entry,
+        isLocked: entry.isLocked,
+        tabSwitchCount: entry.tabSwitchCount,
+        unlockedByFaculty: entry.unlockedByFaculty,
+      });
+    }
+  }
+
+  // Session IS ACTIVE (Live Lab)
   if (!entry) {
     entry = await prisma.sessionEntry.create({
       data: {
@@ -57,6 +90,8 @@ export async function POST(request: Request) {
 
   return NextResponse.json({
     success: true,
+    isLive: true,
+    attendanceRecorded: true,
     entry,
     isLocked: entry.isLocked,
     tabSwitchCount: entry.tabSwitchCount,

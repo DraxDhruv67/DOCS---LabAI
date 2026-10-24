@@ -1218,47 +1218,79 @@ export default function StudentDashboard() {
             </div>
 
             {/* Overall Attendance Summary Banner */}
-            <div className="bg-white border border-slate-200/90 rounded-3xl p-6 sm:p-7 shadow-2xs">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-                <div className="space-y-2">
-                  <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                    Cumulative Attendance Standing
-                  </div>
-                  <div className="flex items-baseline gap-3">
-                    <span className={`text-4xl font-extrabold tracking-tight ${
-                      (attendanceData?.overallPercentage || 0) >= 75 ? 'text-emerald-600' : 'text-rose-600'
-                    }`}>
-                      {attendanceData?.overallPercentage || 0}%
-                    </span>
-                    <span className={`px-3 py-1 rounded-full text-xs font-bold border ${
-                      (attendanceData?.overallPercentage || 0) >= 75
-                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                        : 'bg-rose-50 text-rose-700 border-rose-200'
-                    }`}>
-                      {(attendanceData?.overallPercentage || 0) >= 75 ? 'Eligible for End-Sem Practical Exam' : 'Short Attendance Warning (<75%)'}
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-500 max-w-xl">
-                    {(attendanceData?.overallPercentage || 0) >= 75
-                      ? 'You meet the mandatory 75% practical lab attendance requirement across your enrolled semester courses.'
-                      : 'Your cumulative attendance is currently below the mandatory 75% threshold. Please attend upcoming practical sessions to regain exam eligibility.'}
-                  </p>
-                </div>
+            {(() => {
+              const totalConductedLabs = attendanceData?.totalConductedLabs ?? (
+                attendanceData?.subjects?.reduce((acc: number, s: any) => acc + (s.totalLabs || 0), 0) || 0
+              );
+              const hasConductedLabs = totalConductedLabs > 0;
+              const overallPct = attendanceData?.overallPercentage || 0;
+              const isEligible = overallPct >= 75;
 
-                <div className="grid grid-cols-2 gap-3 min-w-[220px]">
-                  <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 text-center">
-                    <div className="text-[10px] text-slate-400 font-semibold uppercase">Enrolled Labs</div>
-                    <div className="text-xl font-bold text-slate-900 mt-0.5">
-                      {attendanceData?.subjects?.length || 0}
+              return (
+                <div className="bg-white border border-slate-200/90 rounded-3xl p-6 sm:p-7 shadow-2xs">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+                    <div className="space-y-2">
+                      <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                        Cumulative Attendance Standing
+                      </div>
+                      <div className="flex items-baseline gap-3">
+                        {!hasConductedLabs ? (
+                          <>
+                            <span className="text-4xl font-extrabold tracking-tight text-slate-400">
+                              0%
+                            </span>
+                            <span className="px-3 py-1 rounded-full text-xs font-bold border bg-slate-100 text-slate-700 border-slate-200">
+                              No Labs Conducted Yet
+                            </span>
+                          </>
+                        ) : (
+                          <>
+                            <span className={`text-4xl font-extrabold tracking-tight ${
+                              isEligible ? 'text-emerald-600' : 'text-rose-600'
+                            }`}>
+                              {overallPct}%
+                            </span>
+                            <span className={`px-3 py-1 rounded-full text-xs font-bold border ${
+                              isEligible
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                : 'bg-rose-50 text-rose-700 border-rose-200'
+                            }`}>
+                              {isEligible ? 'Eligible for End-Sem Practical Exam' : 'Short Attendance Warning (<75%)'}
+                            </span>
+                          </>
+                        )}
+                      </div>
+                      <p className="text-xs text-slate-500 max-w-xl">
+                        {!hasConductedLabs
+                          ? 'No practical laboratory sessions have been conducted for your cohort yet. Attendance will be calculated once live sessions commence.'
+                          : isEligible
+                          ? 'You meet the mandatory 75% practical lab attendance requirement across your enrolled semester courses.'
+                          : 'Your cumulative attendance is currently below the mandatory 75% threshold. Please attend upcoming practical sessions to regain exam eligibility.'}
+                      </p>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-3 min-w-[300px]">
+                      <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 text-center">
+                        <div className="text-[10px] text-slate-400 font-semibold uppercase">Enrolled Labs</div>
+                        <div className="text-xl font-bold text-slate-900 mt-0.5">
+                          {attendanceData?.subjects?.length || 0}
+                        </div>
+                      </div>
+                      <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 text-center">
+                        <div className="text-[10px] text-slate-400 font-semibold uppercase">Labs Conducted</div>
+                        <div className="text-xl font-bold text-slate-900 mt-0.5">
+                          {totalConductedLabs}
+                        </div>
+                      </div>
+                      <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 text-center">
+                        <div className="text-[10px] text-slate-400 font-semibold uppercase">Min Criteria</div>
+                        <div className="text-xl font-bold text-slate-900 mt-0.5">75%</div>
+                      </div>
                     </div>
                   </div>
-                  <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 text-center">
-                    <div className="text-[10px] text-slate-400 font-semibold uppercase">Min Criteria</div>
-                    <div className="text-xl font-bold text-slate-900 mt-0.5">75%</div>
-                  </div>
                 </div>
-              </div>
-            </div>
+              );
+            })()}
 
             {/* Subject-Wise Cards */}
             <div className="space-y-4">
@@ -1293,12 +1325,14 @@ export default function StudentDashboard() {
 
                         <span
                           className={`px-2.5 py-1 rounded-full text-[10px] font-bold border shrink-0 ${
-                            subj.isEligible
+                            subj.totalLabs === 0
+                              ? 'bg-slate-100 text-slate-600 border-slate-200'
+                              : subj.isEligible
                               ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                               : 'bg-rose-50 text-rose-700 border-rose-200'
                           }`}
                         >
-                          {subj.isEligible ? 'Eligible' : 'Below 75%'}
+                          {subj.totalLabs === 0 ? 'No Labs Yet' : subj.isEligible ? 'Eligible' : 'Below 75%'}
                         </span>
                       </div>
 
@@ -1307,19 +1341,25 @@ export default function StudentDashboard() {
                         <div className="flex justify-between items-center text-xs">
                           <span className="text-slate-500 font-medium">Attended Labs:</span>
                           <span className="font-bold text-slate-900">
-                            {subj.attendedLabs} / {subj.totalLabs} ({subj.percentage}%)
+                            {subj.totalLabs === 0 ? (
+                              <span className="text-slate-400 font-normal">0 / 0 (No Labs Yet)</span>
+                            ) : (
+                              `${subj.attendedLabs} / ${subj.totalLabs} (${subj.percentage}%)`
+                            )}
                           </span>
                         </div>
                         <div className="h-2.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200/80">
                           <div
                             className={`h-full rounded-full transition-all duration-300 ${
-                              subj.percentage >= 75
+                              subj.totalLabs === 0
+                                ? 'bg-slate-200'
+                                : subj.percentage >= 75
                                 ? 'bg-emerald-500'
                                 : subj.percentage >= 60
                                 ? 'bg-amber-500'
                                 : 'bg-rose-500'
                             }`}
-                            style={{ width: `${Math.min(100, subj.percentage)}%` }}
+                            style={{ width: subj.totalLabs === 0 ? '0%' : `${Math.min(100, subj.percentage)}%` }}
                           />
                         </div>
                       </div>

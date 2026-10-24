@@ -18,7 +18,9 @@ export async function GET(request: Request) {
     // 1. ADMIN ATTENDANCE ANALYTICS
     // ==========================================
     if (user.role === 'ADMIN') {
-      const totalSessions = await prisma.practicalSession.count();
+      const totalSessions = await prisma.practicalSession.count({
+        where: { status: { in: ['ACTIVE', 'COMPLETED'] } },
+      });
       const totalAttendances = await prisma.sessionEntry.count();
       const totalStudents = await prisma.user.count({ where: { role: 'STUDENT' } });
 
@@ -28,6 +30,7 @@ export async function GET(request: Request) {
           subjects: {
             include: {
               practicalSessions: {
+                where: { status: { in: ['ACTIVE', 'COMPLETED'] } },
                 include: {
                   _count: { select: { sessionEntries: true } },
                 },
@@ -75,6 +78,7 @@ export async function GET(request: Request) {
           semester: { select: { name: true, number: true } },
           studyYear: { select: { name: true } },
           practicalSessions: {
+            where: { status: { in: ['ACTIVE', 'COMPLETED'] } },
             include: {
               _count: { select: { sessionEntries: true } },
               batch: {
@@ -99,7 +103,7 @@ export async function GET(request: Request) {
 
         const avgRate = totalExpected > 0 
           ? Math.min(100, Math.round((totalSubjAttendances / totalExpected) * 100))
-          : totalSubjSessions > 0 ? 0 : 100;
+          : 0;
 
         return {
           id: subj.id,
@@ -114,9 +118,10 @@ export async function GET(request: Request) {
         };
       });
 
-      // Overall institution attendance rate
-      const overallRate = subjectBreakdown.length > 0
-        ? Math.round(subjectBreakdown.reduce((acc, s) => acc + s.avgRate, 0) / subjectBreakdown.length)
+      // Overall institution attendance rate (across subjects with conducted sessions)
+      const conductedSubjects = subjectBreakdown.filter((s) => s.sessionsCount > 0);
+      const overallRate = conductedSubjects.length > 0
+        ? Math.round(conductedSubjects.reduce((acc, s) => acc + s.avgRate, 0) / conductedSubjects.length)
         : 0;
 
       return NextResponse.json({
@@ -194,11 +199,12 @@ export async function GET(request: Request) {
       let avgAttendanceRate = 0;
 
       if (activeSubjectId) {
-        // Find all practical sessions for this subject taught by this faculty
+        // Find all conducted practical sessions for this subject taught by this faculty (live or completed)
         sessionsConducted = await prisma.practicalSession.findMany({
           where: {
             subjectId: activeSubjectId,
             facultyId: user.id,
+            status: { in: ['ACTIVE', 'COMPLETED'] },
           },
           include: {
             experiment: { select: { title: true, experimentNo: true } },
@@ -266,10 +272,10 @@ export async function GET(request: Request) {
         studentRoster = Array.from(studentMap.values()).map((st) => {
           const percentage = st.totalEligibleSessions > 0
             ? Math.round((st.attendedCount / st.totalEligibleSessions) * 100)
-            : 100;
+            : 0;
           
-          const isDefaulter = percentage < 75;
-          if (isDefaulter && st.totalEligibleSessions > 0) {
+          const isDefaulter = st.totalEligibleSessions > 0 && percentage < 75;
+          if (isDefaulter) {
             defaultersCount++;
           }
 
@@ -280,8 +286,9 @@ export async function GET(request: Request) {
           };
         }).sort((a, b) => (a.rollNo || '').localeCompare(b.rollNo || ''));
 
-        avgAttendanceRate = studentRoster.length > 0
-          ? Math.round(studentRoster.reduce((acc, st) => acc + st.percentage, 0) / studentRoster.length)
+        const eligibleStudents = studentRoster.filter((st) => st.totalEligibleSessions > 0);
+        avgAttendanceRate = eligibleStudents.length > 0
+          ? Math.round(eligibleStudents.reduce((acc, st) => acc + st.percentage, 0) / eligibleStudents.length)
           : 0;
       }
 
@@ -352,9 +359,12 @@ export async function GET(request: Request) {
         },
       });
 
-      // Find all sessions conducted for this student's batch
+      // Find all conducted practical sessions for this student's batch (status: ACTIVE or COMPLETED only)
       const batchSessions = await prisma.practicalSession.findMany({
-        where: { batchId: student.batchId },
+        where: {
+          batchId: student.batchId,
+          status: { in: ['ACTIVE', 'COMPLETED'] },
+        },
         include: {
           subject: true,
           experiment: true,
@@ -418,11 +428,17 @@ export async function GET(request: Request) {
         });
       });
 
+      let totalConductedLabs = 0;
+      let totalAttendedLabs = 0;
+
       const subjectsData = Array.from(subjectMap.values()).map((subj) => {
+        totalConductedLabs += subj.totalLabs;
+        totalAttendedLabs += subj.attendedLabs;
+
         const percentage = subj.totalLabs > 0
           ? Math.round((subj.attendedLabs / subj.totalLabs) * 100)
-          : 100;
-        const isEligible = percentage >= 75;
+          : 0;
+        const isEligible = subj.totalLabs > 0 ? percentage >= 75 : null;
 
         return {
           ...subj,
@@ -431,13 +447,15 @@ export async function GET(request: Request) {
         };
       });
 
-      const overallPercentage = subjectsData.length > 0
-        ? Math.round(subjectsData.reduce((acc, s) => acc + s.percentage, 0) / subjectsData.length)
-        : 100;
+      const overallPercentage = totalConductedLabs > 0
+        ? Math.round((totalAttendedLabs / totalConductedLabs) * 100)
+        : 0;
 
       return NextResponse.json({
         role: 'STUDENT',
         overallPercentage,
+        totalConductedLabs,
+        totalAttendedLabs,
         subjects: subjectsData,
       });
     }

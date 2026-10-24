@@ -25,6 +25,22 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Session not found' }, { status: 404 });
     }
 
+    if (session.status !== 'ACTIVE') {
+      const existing = await prisma.sessionEntry.findUnique({
+        where: {
+          sessionId_studentId: {
+            sessionId,
+            studentId: user.id,
+          },
+        },
+      });
+      return NextResponse.json({
+        success: true,
+        tabSwitchCount: existing?.tabSwitchCount || 0,
+        isLocked: existing?.isLocked || false,
+      });
+    }
+
     const entry = await prisma.sessionEntry.upsert({
       where: {
         sessionId_studentId: {
