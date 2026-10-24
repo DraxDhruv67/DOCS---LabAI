@@ -25,7 +25,26 @@ export async function GET(request: Request) {
       rollNo: true,
       employeeId: true,
       department: { select: { id: true, name: true, code: true } },
-      batch: { select: { id: true, name: true, division: { select: { name: true } } } },
+      batch: {
+        select: {
+          id: true,
+          name: true,
+          division: {
+            select: {
+              id: true,
+              name: true,
+              studyYear: { select: { id: true, name: true } },
+              semester: {
+                select: {
+                  id: true,
+                  name: true,
+                  studyYear: { select: { id: true, name: true } },
+                },
+              },
+            },
+          },
+        },
+      },
       createdAt: true,
     },
     orderBy: { createdAt: 'desc' },

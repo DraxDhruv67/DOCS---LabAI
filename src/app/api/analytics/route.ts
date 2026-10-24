@@ -128,12 +128,111 @@ export async function GET(request: Request) {
     });
   }
 
-  // ADMIN Analytics
+  // ADMIN Analytics: Full Sessions Audit, Attendance, and Code Writing Execution Telemetry
   const totalStudents = await prisma.user.count({ where: { role: 'STUDENT' } });
   const totalFaculty = await prisma.user.count({ where: { role: 'FACULTY' } });
   const totalSubjects = await prisma.subject.count();
   const totalSessions = await prisma.practicalSession.count();
   const totalSubmissions = await prisma.submission.count();
+  const totalAttempts = await prisma.attempt.count();
+
+  const allSessions = await prisma.practicalSession.findMany({
+    include: {
+      subject: { select: { id: true, code: true, name: true } },
+      experiment: { select: { id: true, experimentNo: true, title: true } },
+      batch: {
+        select: {
+          id: true,
+          name: true,
+          division: {
+            select: {
+              id: true,
+              name: true,
+              studyYear: { select: { name: true } },
+            },
+          },
+        },
+      },
+      faculty: { select: { id: true, name: true, email: true } },
+      sessionEntries: {
+        include: {
+          student: {
+            select: { id: true, name: true, email: true, rollNo: true },
+          },
+        },
+        orderBy: { joinedAt: 'desc' },
+      },
+      submissions: {
+        include: {
+          student: {
+            select: { id: true, name: true, rollNo: true },
+          },
+        },
+      },
+      attempts: {
+        select: {
+          id: true,
+          studentId: true,
+          status: true,
+          createdAt: true,
+        },
+      },
+    },
+    orderBy: { startTime: 'desc' },
+  });
+
+  const sessionsTelemetry = allSessions.map((sess) => {
+    const attendees = sess.sessionEntries.map((e) => ({
+      id: e.student.id,
+      name: e.student.name,
+      rollNo: e.student.rollNo,
+      email: e.student.email,
+      joinedAt: e.joinedAt,
+      tabSwitchCount: e.tabSwitchCount,
+      isLocked: e.isLocked,
+    }));
+
+    const codeWriters = Array.from(new Set(sess.attempts.map((a) => a.studentId)));
+    const submissionMap = new Map(sess.submissions.map((s) => [s.studentId, s]));
+
+    const studentDetails = attendees.map((att) => {
+      const studentAttempts = sess.attempts.filter((a) => a.studentId === att.id);
+      const sub = submissionMap.get(att.id);
+      const hasPassed = studentAttempts.some((a) => a.status === 'PASSED');
+
+      return {
+        ...att,
+        wroteCode: studentAttempts.length > 0,
+        attemptCount: studentAttempts.length,
+        hasPassed,
+        hasSubmitted: !!sub,
+        score: sub?.totalScore ?? (hasPassed ? 10 : (studentAttempts.length > 0 ? 5 : 0)),
+        submittedAt: sub?.submittedAt || null,
+      };
+    });
+
+    return {
+      id: sess.id,
+      subjectCode: sess.subject.code,
+      subjectName: sess.subject.name,
+      experimentTitle: sess.experiment.title,
+      experimentNo: sess.experiment.experimentNo,
+      facultyName: sess.faculty.name,
+      facultyEmail: sess.faculty.email,
+      batchName: sess.batch?.name || 'All Batches',
+      divisionName: sess.batch?.division?.name || null,
+      studyYear: sess.batch?.division?.studyYear?.name || null,
+      status: sess.status,
+      startTime: sess.startTime,
+      endTime: sess.endTime,
+      isLive: sess.status === 'ACTIVE',
+      totalPresent: attendees.length,
+      totalCodeWriters: codeWriters.length,
+      totalSubmissions: sess.submissions.length,
+      totalAttempts: sess.attempts.length,
+      students: studentDetails,
+    };
+  });
 
   return NextResponse.json({
     role: 'ADMIN',
@@ -143,6 +242,10 @@ export async function GET(request: Request) {
       totalSubjects,
       totalSessions,
       totalSubmissions,
+      totalAttempts,
+      totalAttendances: allSessions.reduce((acc, s) => acc + s.sessionEntries.length, 0),
+      activeSessions: allSessions.filter((s) => s.status === 'ACTIVE').length,
     },
+    sessions: sessionsTelemetry,
   });
 }

@@ -30,6 +30,12 @@ import {
   CalendarCheck,
   User,
   Lock,
+  Code2,
+  Eye,
+  X,
+  Clock,
+  AlertTriangle,
+  Filter,
 } from 'lucide-react';
 
 export default function AdminDashboard() { 
@@ -64,6 +70,17 @@ export default function AdminDashboard() {
   const [userRoleFilter, setUserRoleFilter] = useState<'ALL' | 'STUDENT' | 'FACULTY' | 'ADMIN'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedSessionId, setSelectedSessionId] = useState<string>('');
+
+  // Student directory filters
+  const [studentYearFilter, setStudentYearFilter] = useState<string>('ALL');
+  const [studentDivFilter, setStudentDivFilter] = useState<string>('ALL');
+  const [studentSearch, setStudentSearch] = useState<string>('');
+
+  // Analytics telemetry states
+  const [analyticsSessions, setAnalyticsSessions] = useState<any[]>([]);
+  const [selectedAnalyticsSession, setSelectedAnalyticsSession] = useState<any>(null);
+  const [analyticsSearchQuery, setAnalyticsSearchQuery] = useState('');
+  const [analyticsStatusFilter, setAnalyticsStatusFilter] = useState<'ALL' | 'ACTIVE' | 'COMPLETED'>('ALL');
 
   // Unified Academic Hierarchy Modal
   const [showConfigModal, setShowConfigModal] = useState(false);
@@ -320,7 +337,10 @@ export default function AdminDashboard() {
 
     fetch('/api/analytics?type=summary')
       .then((res) => res.json())
-      .then((d) => setAnalytics(d.stats || null));
+      .then((d) => {
+        setAnalytics(d.stats || null);
+        setAnalyticsSessions(d.sessions || []);
+      });
   };
 
   const handleEditEntity = (type: string, entity: any) => { setEditingHierarchy({ type, entity }); };
@@ -777,6 +797,23 @@ export default function AdminDashboard() {
   const allBatches = allDivisions.flatMap((div) => div.batches || []);
   const facultyUsers = users.filter((u) => u.role === 'FACULTY');
   const studentUsers = users.filter((u) => u.role === 'STUDENT');
+
+  const getStudentYear = (u: any): string => {
+    const lineage = allBatchesWithLineage.find((b) => b.id === (u.batch?.id || u.batchId));
+    const rawYear = lineage?.studyYearName || u.batch?.division?.studyYear?.name || u.batch?.division?.semester?.studyYear?.name;
+    if (!rawYear) return 'UNALLOCATED';
+    const y = rawYear.toUpperCase().trim();
+    if (y.includes('FY') || y.includes('FIRST') || y.includes('1ST') || y === '1') return 'FY';
+    if (y.includes('SY') || y.includes('SECOND') || y.includes('2ND') || y === '2') return 'SY';
+    if (y.includes('TY') || y.includes('THIRD') || y.includes('3RD') || y === '3') return 'TY';
+    if (y.includes('FINAL') || y.includes('LY') || y.includes('FOURTH') || y.includes('4TH') || y === '4' || y.includes('BE')) return 'LY';
+    return y;
+  };
+
+  const getStudentDivision = (u: any): string => {
+    const lineage = allBatchesWithLineage.find((b) => b.id === (u.batch?.id || u.batchId));
+    return lineage?.divisionName || u.batch?.division?.name || 'Unassigned';
+  };
 
   const filteredUsers = users.filter((u) => {
     if (userRoleFilter !== 'ALL' && u.role !== userRoleFilter) return false;
@@ -1291,15 +1328,148 @@ export default function AdminDashboard() {
               );
             })()}
 
-            {/* STUDENT TABLE */}
+            {/* STUDENT TABLE WITH YEAR-WISE & DIVISION-WISE FILTERS + SEARCH */}
             {(userRoleFilter === 'ALL' || userRoleFilter === 'STUDENT') && (() => {
-              const studentList = filteredUsers.filter((u: any) => u.role === 'STUDENT');
+              const allStudentUsers = users.filter((u: any) => u.role === 'STUDENT');
+              const fyCount = allStudentUsers.filter((u: any) => getStudentYear(u) === 'FY').length;
+              const syCount = allStudentUsers.filter((u: any) => getStudentYear(u) === 'SY').length;
+              const tyCount = allStudentUsers.filter((u: any) => getStudentYear(u) === 'TY').length;
+              const lyCount = allStudentUsers.filter((u: any) => getStudentYear(u) === 'LY').length;
+              const unallocCount = allStudentUsers.filter((u: any) => getStudentYear(u) === 'UNALLOCATED').length;
+
+              const yearFilteredStudents = allStudentUsers.filter((u: any) => {
+                if (studentYearFilter === 'ALL') return true;
+                return getStudentYear(u) === studentYearFilter;
+              });
+
+              const availableDivs = Array.from(
+                new Set(yearFilteredStudents.map((u: any) => getStudentDivision(u)))
+              ).filter(Boolean).sort();
+
+              const finalStudentList = yearFilteredStudents.filter((u: any) => {
+                if (studentDivFilter !== 'ALL') {
+                  if (getStudentDivision(u) !== studentDivFilter) return false;
+                }
+                if (studentSearch.trim() !== '') {
+                  const q = studentSearch.toLowerCase();
+                  const matchName = u.name?.toLowerCase().includes(q);
+                  const matchEmail = u.email?.toLowerCase().includes(q);
+                  const matchRoll = u.rollNo ? u.rollNo.toLowerCase().includes(q) : false;
+                  const matchBatch = u.batch?.name ? u.batch.name.toLowerCase().includes(q) : false;
+                  const matchDept = u.department?.name ? u.department.name.toLowerCase().includes(q) : false;
+                  if (!matchName && !matchEmail && !matchRoll && !matchBatch && !matchDept) return false;
+                }
+                return true;
+              });
+
               return (
-                <div className="space-y-2.5">
-                  <h3 className="text-sm font-bold text-slate-700 flex items-center gap-2">
-                    <GraduationCap className="w-4 h-4 text-indigo-600" /> Students
-                    <span className="px-2 py-0.5 bg-indigo-50 border border-indigo-200 text-indigo-700 text-[10px] font-bold rounded-full ml-1">{studentList.length}</span>
-                  </h3>
+                <div className="space-y-3">
+                  {/* Top Bar with Header & Dedicated Search Input */}
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-white border border-slate-200/90 rounded-2xl p-4 shadow-2xs">
+                    <div>
+                      <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2">
+                        <GraduationCap className="w-4 h-4 text-indigo-600" /> Students Directory
+                        <span className="px-2 py-0.5 bg-indigo-50 border border-indigo-200 text-indigo-700 text-[10px] font-bold rounded-full ml-1">
+                          {finalStudentList.length} of {allStudentUsers.length} Students
+                        </span>
+                      </h3>
+                      <p className="text-[11px] text-slate-500 mt-0.5">
+                        Filter student cohorts year-wise (FY, SY, TY, Final Year) and division-wise with batch allocation controls.
+                      </p>
+                    </div>
+
+                    <div className="relative w-full md:w-80">
+                      <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        type="text"
+                        value={studentSearch}
+                        onChange={(e) => setStudentSearch(e.target.value)}
+                        placeholder="Search student name, roll no, batch..."
+                        className="w-full pl-9 pr-8 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:border-indigo-400 focus:outline-none transition-colors"
+                      />
+                      {studentSearch && (
+                        <button
+                          onClick={() => setStudentSearch('')}
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs cursor-pointer p-0.5"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Year-Wise Tabs Filter */}
+                  <div className="flex flex-wrap items-center gap-1.5 bg-slate-100/80 p-1.5 rounded-2xl border border-slate-200/80">
+                    {[
+                      { id: 'ALL', label: 'All Years', count: allStudentUsers.length },
+                      { id: 'FY', label: 'First Year (FY)', count: fyCount },
+                      { id: 'SY', label: 'Second Year (SY)', count: syCount },
+                      { id: 'TY', label: 'Third Year (TY)', count: tyCount },
+                      { id: 'LY', label: 'Final Year (LY)', count: lyCount },
+                      { id: 'UNALLOCATED', label: 'Unassigned', count: unallocCount },
+                    ].map((tab) => (
+                      <button
+                        key={tab.id}
+                        onClick={() => {
+                          setStudentYearFilter(tab.id);
+                          setStudentDivFilter('ALL');
+                        }}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
+                          studentYearFilter === tab.id
+                            ? 'bg-white text-indigo-700 shadow-xs border border-slate-200/80'
+                            : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
+                        }`}
+                      >
+                        {tab.label}
+                        <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
+                          studentYearFilter === tab.id
+                            ? 'bg-indigo-50 text-indigo-700'
+                            : 'bg-slate-200/80 text-slate-600'
+                        }`}>
+                          {tab.count}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Division-Wise Sub-Pills */}
+                  {availableDivs.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-2 px-1 text-xs">
+                      <span className="text-slate-500 font-medium flex items-center gap-1 text-[11px]">
+                        <Filter className="w-3 h-3 text-slate-400" /> Division:
+                      </span>
+                      <button
+                        onClick={() => setStudentDivFilter('ALL')}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer transition-colors ${
+                          studentDivFilter === 'ALL'
+                            ? 'bg-indigo-600 text-white shadow-2xs'
+                            : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+                        }`}
+                      >
+                        All Divisions ({yearFilteredStudents.length})
+                      </button>
+                      {availableDivs.map((divName: any) => {
+                        const countInDiv = yearFilteredStudents.filter(
+                          (u: any) => getStudentDivision(u) === divName
+                        ).length;
+                        return (
+                          <button
+                            key={divName}
+                            onClick={() => setStudentDivFilter(divName)}
+                            className={`px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer transition-colors ${
+                              studentDivFilter === divName
+                                ? 'bg-indigo-600 text-white shadow-2xs'
+                                : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+                            }`}
+                          >
+                            {divName} ({countInDiv})
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {/* Student Table */}
                   <div className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-2xs">
                     <div className="overflow-x-auto">
                       <table className="w-full text-left text-xs text-slate-700">
@@ -1308,39 +1478,101 @@ export default function AdminDashboard() {
                             <th className="py-3 px-4">Student</th>
                             <th className="py-3 px-4">Roll No</th>
                             <th className="py-3 px-4">Department</th>
+                            <th className="py-3 px-4">Class & Division</th>
                             <th className="py-3 px-4">Allocated Batch</th>
                             <th className="py-3 px-4 text-right">Actions</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
-                          {studentList.length === 0 ? (
-                            <tr><td colSpan={5} className="py-8 text-center text-slate-400 italic">No students found.</td></tr>
+                          {finalStudentList.length === 0 ? (
+                            <tr>
+                              <td colSpan={6} className="py-12 text-center space-y-2">
+                                <div className="text-slate-400 font-medium text-xs">No students match the selected filter criteria.</div>
+                                {(studentSearch || studentYearFilter !== 'ALL' || studentDivFilter !== 'ALL') && (
+                                  <button
+                                    onClick={() => {
+                                      setStudentSearch('');
+                                      setStudentYearFilter('ALL');
+                                      setStudentDivFilter('ALL');
+                                    }}
+                                    className="px-3 py-1 bg-indigo-50 text-indigo-700 text-xs font-semibold rounded-lg hover:bg-indigo-100 cursor-pointer inline-flex items-center gap-1"
+                                  >
+                                    Reset Filters
+                                  </button>
+                                )}
+                              </td>
+                            </tr>
                           ) : (
-                            studentList.map((u: any) => (
-                              <tr key={u.id} className="hover:bg-slate-50/70 transition-colors">
-                                <td className="py-3 px-4">
-                                  <div className="font-semibold text-slate-900">{u.name}</div>
-                                  <div className="text-[11px] text-slate-400 font-mono">{u.email}</div>
-                                </td>
-                                <td className="py-3 px-4 font-mono text-slate-600 font-semibold">{u.rollNo || '—'}</td>
-                                <td className="py-3 px-4 text-slate-600">{u.department?.name || u.department?.code || '—'}</td>
-                                <td className="py-3 px-4">
-                                  {u.batch ? (
-                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-indigo-50 border border-indigo-200 text-indigo-700 text-[11px] font-semibold rounded-md">
-                                      {u.batch.name}{u.batch.division?.name ? ` — ${u.batch.division.name}` : ''}
+                            finalStudentList.map((u: any) => {
+                              const sYear = getStudentYear(u);
+                              const sDiv = getStudentDivision(u);
+                              return (
+                                <tr key={u.id} className="hover:bg-slate-50/70 transition-colors">
+                                  <td className="py-3 px-4">
+                                    <div className="font-semibold text-slate-900">{u.name}</div>
+                                    <div className="text-[11px] text-slate-400 font-mono">{u.email}</div>
+                                  </td>
+                                  <td className="py-3 px-4">
+                                    <span className="font-mono text-slate-700 font-semibold px-2 py-0.5 bg-slate-100 rounded-md">
+                                      {u.rollNo || '—'}
                                     </span>
-                                  ) : (
-                                    <span className="text-slate-400 italic text-[11px]">Unallocated</span>
-                                  )}
-                                </td>
-                                <td className="py-3 px-4 text-right">
-                                  <div className="flex items-center justify-end gap-1.5">
-                                    <button onClick={() => openEditUserModal(u)} className="p-1.5 bg-slate-50 hover:bg-indigo-50 text-indigo-600 rounded-lg border border-slate-200 cursor-pointer" title="Edit"><Edit className="w-3.5 h-3.5" /></button>
-                                    <button onClick={() => handleDeleteUser(u.id)} className="p-1.5 bg-slate-50 hover:bg-rose-50 text-rose-600 rounded-lg border border-slate-200 cursor-pointer" title="Delete"><Trash2 className="w-3.5 h-3.5" /></button>
-                                  </div>
-                                </td>
-                              </tr>
-                            ))
+                                  </td>
+                                  <td className="py-3 px-4 text-slate-600 font-medium">
+                                    {u.department?.code || u.department?.name || '—'}
+                                  </td>
+                                  <td className="py-3 px-4">
+                                    <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-semibold border ${
+                                      sYear !== 'UNALLOCATED'
+                                        ? 'bg-purple-50 text-purple-700 border-purple-200'
+                                        : 'bg-slate-100 text-slate-500 border-slate-200'
+                                    }`}>
+                                      {sYear !== 'UNALLOCATED' ? `${sYear} • ${sDiv}` : 'Unassigned Class'}
+                                    </span>
+                                  </td>
+                                  <td className="py-3 px-4">
+                                    {u.batch ? (
+                                      <div className="flex items-center gap-1.5">
+                                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-indigo-50 border border-indigo-200 text-indigo-700 text-[11px] font-semibold rounded-md">
+                                          {u.batch.name}
+                                        </span>
+                                        <button
+                                          onClick={() => openEditUserModal(u)}
+                                          className="text-[10px] text-slate-400 hover:text-indigo-600 underline cursor-pointer"
+                                          title="Change Batch"
+                                        >
+                                          Change
+                                        </button>
+                                      </div>
+                                    ) : (
+                                      <button
+                                        onClick={() => openEditUserModal(u)}
+                                        className="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 text-[10px] font-semibold rounded-md cursor-pointer transition-colors"
+                                      >
+                                        + Allocate Batch
+                                      </button>
+                                    )}
+                                  </td>
+                                  <td className="py-3 px-4 text-right">
+                                    <div className="flex items-center justify-end gap-1.5">
+                                      <button
+                                        onClick={() => openEditUserModal(u)}
+                                        className="p-1.5 bg-slate-50 hover:bg-indigo-50 text-indigo-600 rounded-lg border border-slate-200 cursor-pointer"
+                                        title="Edit Student"
+                                      >
+                                        <Edit className="w-3.5 h-3.5" />
+                                      </button>
+                                      <button
+                                        onClick={() => handleDeleteUser(u.id)}
+                                        className="p-1.5 bg-slate-50 hover:bg-rose-50 text-rose-600 rounded-lg border border-slate-200 cursor-pointer"
+                                        title="Delete Student"
+                                      >
+                                        <Trash2 className="w-3.5 h-3.5" />
+                                      </button>
+                                    </div>
+                                  </td>
+                                </tr>
+                              );
+                            })
                           )}
                         </tbody>
                       </table>
@@ -1641,32 +1873,371 @@ export default function AdminDashboard() {
           </div>
         )}
 
-        {/* TAB 7: ANALYTICS */}
-        {activeTab === 'analytics' && (
-          <div className="space-y-6">
-            <div>
-              <h2 className="text-lg font-bold tracking-tight text-slate-900 flex items-center gap-2">
-                <TrendingUp className="w-5 h-5 text-indigo-600" /> Platform Analytics & Statistics
-              </h2>
-              <p className="text-xs text-slate-500 mt-0.5">Institutional telemetry and usage overview.</p>
-            </div>
+        {/* TAB 7: SYSTEM ANALYTICS & PRACTICAL SESSION TELEMETRY */}
+        {activeTab === 'analytics' && (() => {
+          const liveSessionsCount = analyticsSessions.filter((s) => s.status === 'ACTIVE').length;
+          const completedSessionsCount = analyticsSessions.filter((s) => s.status === 'COMPLETED').length;
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              <div className="bg-white border border-slate-200/90 rounded-2xl p-6 space-y-2 shadow-2xs">
-                <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Registered Users</div>
-                <div className="text-3xl font-bold tracking-tight text-slate-900">{analytics?.totalUsers || users.length}</div>
+          const filteredAnalyticsSessions = analyticsSessions.filter((sess) => {
+            if (analyticsStatusFilter === 'ACTIVE' && sess.status !== 'ACTIVE') return false;
+            if (analyticsStatusFilter === 'COMPLETED' && sess.status !== 'COMPLETED') return false;
+            if (analyticsSearchQuery.trim() !== '') {
+              const q = analyticsSearchQuery.toLowerCase();
+              const matchSubject = sess.subjectName?.toLowerCase().includes(q) || sess.subjectCode?.toLowerCase().includes(q);
+              const matchExp = sess.experimentTitle?.toLowerCase().includes(q);
+              const matchFaculty = sess.facultyName?.toLowerCase().includes(q);
+              const matchBatch = sess.batchName?.toLowerCase().includes(q);
+              if (!matchSubject && !matchExp && !matchFaculty && !matchBatch) return false;
+            }
+            return true;
+          });
+
+          return (
+            <div className="space-y-6">
+              {/* Header & Refresh */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white border border-slate-200/90 rounded-3xl p-6 shadow-2xs">
+                <div>
+                  <h2 className="text-lg font-bold tracking-tight text-slate-900 flex items-center gap-2">
+                    <TrendingUp className="w-5 h-5 text-indigo-600" /> System Analytics & Practical Lab Telemetry
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Live institutional tracking of every practical lab session performed, student attendance, code execution, and completion.
+                  </p>
+                </div>
+                <button
+                  onClick={() => loadAllData()}
+                  className="px-3.5 py-2 bg-slate-50 hover:bg-slate-100 text-slate-700 rounded-xl text-xs font-semibold border border-slate-200 transition-colors flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
+                >
+                  <TrendingUp className="w-3.5 h-3.5 text-indigo-600" /> Refresh Telemetry
+                </button>
               </div>
-              <div className="bg-white border border-slate-200/90 rounded-2xl p-6 space-y-2 shadow-2xs">
-                <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Submissions</div>
-                <div className="text-3xl font-bold tracking-tight text-indigo-600">{analytics?.totalSubmissions || 0}</div>
+
+              {/* 4 Summary KPI Cards */}
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs space-y-1">
+                  <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Total Practical Labs</div>
+                  <div className="text-2xl sm:text-3xl font-extrabold text-slate-900">{analytics?.totalSessions || analyticsSessions.length}</div>
+                  <div className="text-[11px] text-slate-500">Conducted across departments</div>
+                </div>
+
+                <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs space-y-1">
+                  <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Student Attendances</div>
+                  <div className="text-2xl sm:text-3xl font-extrabold text-indigo-600">{analytics?.totalAttendances || 0}</div>
+                  <div className="text-[11px] text-slate-500">Verified student check-ins</div>
+                </div>
+
+                <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs space-y-1">
+                  <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Active Labs Live</div>
+                  <div className="text-2xl sm:text-3xl font-extrabold text-emerald-600 flex items-center gap-2">
+                    {liveSessionsCount}
+                    {liveSessionsCount > 0 && <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />}
+                  </div>
+                  <div className="text-[11px] text-slate-500">Running right now</div>
+                </div>
+
+                <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs space-y-1">
+                  <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Code Runs & Attempts</div>
+                  <div className="text-2xl sm:text-3xl font-extrabold text-purple-600">{analytics?.totalAttempts || 0}</div>
+                  <div className="text-[11px] text-slate-500">{analytics?.totalSubmissions || 0} Final submissions</div>
+                </div>
               </div>
-              <div className="bg-white border border-slate-200/90 rounded-2xl p-6 space-y-2 shadow-2xs">
-                <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Active Sessions</div>
-                <div className="text-3xl font-bold tracking-tight text-emerald-600">{analytics?.activeSessions || 0}</div>
+
+              {/* Practical Sessions Audit Section */}
+              <div className="space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white border border-slate-200/90 rounded-2xl p-4 shadow-2xs">
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                      <Code2 className="w-4 h-4 text-indigo-600" /> Practical Sessions Audit Log
+                      <span className="px-2 py-0.5 bg-indigo-50 border border-indigo-200 text-indigo-700 text-[10px] font-bold rounded-full ml-1">
+                        {filteredAnalyticsSessions.length} Sessions
+                      </span>
+                    </h3>
+                    <p className="text-[11px] text-slate-500 mt-0.5">
+                      Detailed attendance and code-writing execution records for every scheduled laboratory.
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    {/* Status Filter */}
+                    <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl text-xs font-semibold">
+                      {[
+                        { id: 'ALL', label: 'All', count: analyticsSessions.length },
+                        { id: 'ACTIVE', label: 'Live Now', count: liveSessionsCount },
+                        { id: 'COMPLETED', label: 'Completed', count: completedSessionsCount },
+                      ].map((tab) => (
+                        <button
+                          key={tab.id}
+                          onClick={() => setAnalyticsStatusFilter(tab.id as any)}
+                          className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
+                            analyticsStatusFilter === tab.id
+                              ? 'bg-white text-indigo-700 shadow-2xs font-bold'
+                              : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                        >
+                          {tab.label} ({tab.count})
+                        </button>
+                      ))}
+                    </div>
+
+                    {/* Search */}
+                    <div className="relative w-full sm:w-64">
+                      <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        type="text"
+                        value={analyticsSearchQuery}
+                        onChange={(e) => setAnalyticsSearchQuery(e.target.value)}
+                        placeholder="Search experiment, subject, faculty..."
+                        className="w-full pl-8 pr-7 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none"
+                      />
+                      {analyticsSearchQuery && (
+                        <button onClick={() => setAnalyticsSearchQuery('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400">
+                          <X className="w-3 h-3" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Sessions Table */}
+                <div className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-2xs">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs text-slate-700">
+                      <thead className="bg-slate-50/80 border-b border-slate-200 text-slate-500 font-semibold uppercase tracking-wider text-[11px]">
+                        <tr>
+                          <th className="py-3 px-4">Practical Experiment</th>
+                          <th className="py-3 px-4">Faculty In Charge</th>
+                          <th className="py-3 px-4">Schedule & Status</th>
+                          <th className="py-3 px-4">Attendance</th>
+                          <th className="py-3 px-4">Code Activity</th>
+                          <th className="py-3 px-4">Submissions</th>
+                          <th className="py-3 px-4 text-right">Audit</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {filteredAnalyticsSessions.length === 0 ? (
+                          <tr>
+                            <td colSpan={7} className="py-12 text-center text-slate-400 italic">
+                              No practical sessions match the selected query.
+                            </td>
+                          </tr>
+                        ) : (
+                          filteredAnalyticsSessions.map((sess) => (
+                            <tr key={sess.id} className="hover:bg-slate-50/70 transition-colors">
+                              <td className="py-3 px-4">
+                                <div className="font-semibold text-slate-900">{sess.experimentTitle || 'Practical Lab'}</div>
+                                <div className="text-[11px] text-slate-500">
+                                  {sess.subjectCode} — {sess.subjectName}
+                                </div>
+                                <div className="flex items-center gap-1 mt-0.5">
+                                  <span className="px-2 py-0.2 bg-indigo-50 border border-indigo-200 text-indigo-700 text-[10px] font-semibold rounded">
+                                    {sess.batchName} {sess.divisionName ? `• ${sess.divisionName}` : ''}
+                                  </span>
+                                </div>
+                              </td>
+
+                              <td className="py-3 px-4">
+                                <div className="font-semibold text-slate-800">{sess.facultyName}</div>
+                                <div className="text-[11px] text-slate-400 font-mono">{sess.facultyEmail}</div>
+                              </td>
+
+                              <td className="py-3 px-4">
+                                <div className="font-mono text-slate-600 text-[11px]">
+                                  {new Date(sess.startTime).toLocaleDateString([], { month: 'short', day: 'numeric' })}{' '}
+                                  {new Date(sess.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                </div>
+                                <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border mt-0.5 ${
+                                  sess.status === 'ACTIVE'
+                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200 animate-pulse'
+                                    : sess.status === 'COMPLETED'
+                                    ? 'bg-slate-100 text-slate-600 border-slate-200'
+                                    : 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                                }`}>
+                                  {sess.status === 'ACTIVE' && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />}
+                                  {sess.status}
+                                </span>
+                              </td>
+
+                              <td className="py-3 px-4">
+                                <div className="font-bold text-slate-900 flex items-center gap-1.5">
+                                  <Users className="w-3.5 h-3.5 text-indigo-600" />
+                                  {sess.totalPresent} Students Present
+                                </div>
+                                <div className="text-[11px] text-slate-400">Verified in session</div>
+                              </td>
+
+                              <td className="py-3 px-4">
+                                <div className="font-bold text-purple-700 flex items-center gap-1.5">
+                                  <Code2 className="w-3.5 h-3.5" />
+                                  {sess.totalCodeWriters} Wrote Code
+                                </div>
+                                <div className="text-[11px] text-slate-500 font-mono">{sess.totalAttempts} executions</div>
+                              </td>
+
+                              <td className="py-3 px-4">
+                                <div className="font-bold text-emerald-700 flex items-center gap-1.5">
+                                  <CheckCircle2 className="w-3.5 h-3.5" />
+                                  {sess.totalSubmissions} Submitted
+                                </div>
+                                <div className="text-[11px] text-slate-400">Final evaluation</div>
+                              </td>
+
+                              <td className="py-3 px-4 text-right">
+                                <button
+                                  onClick={() => setSelectedAnalyticsSession(sess)}
+                                  className="px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg text-xs font-semibold border border-indigo-200 cursor-pointer inline-flex items-center gap-1 transition-colors"
+                                >
+                                  <Eye className="w-3.5 h-3.5" /> Audit Details
+                                </button>
+                              </td>
+                            </tr>
+                          ))
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
               </div>
+
+              {/* DETAILED SESSION AUDIT MODAL */}
+              {selectedAnalyticsSession && (
+                <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+                  <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-7 max-w-4xl w-full max-h-[90vh] overflow-y-auto space-y-5 shadow-2xl">
+                    <div className="flex items-start justify-between border-b border-slate-100 pb-4">
+                      <div>
+                        <div className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-indigo-50 border border-indigo-200 text-indigo-700 rounded-md text-[10px] font-bold">
+                          Practical Lab Audit
+                        </div>
+                        <h3 className="text-lg font-bold text-slate-900 mt-1">
+                          {selectedAnalyticsSession.experimentTitle}
+                        </h3>
+                        <p className="text-xs text-slate-500">
+                          {selectedAnalyticsSession.subjectCode} — {selectedAnalyticsSession.subjectName} • Faculty: {selectedAnalyticsSession.facultyName} • Batch: {selectedAnalyticsSession.batchName}
+                        </p>
+                      </div>
+                      <button
+                        onClick={() => setSelectedAnalyticsSession(null)}
+                        className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 cursor-pointer"
+                      >
+                        <X className="w-5 h-5" />
+                      </button>
+                    </div>
+
+                    {/* Quick Session KPIs */}
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                      <div className="p-3 bg-slate-50 border border-slate-200/80 rounded-xl">
+                        <div className="text-[10px] text-slate-400 uppercase font-bold">Total Present</div>
+                        <div className="text-xl font-extrabold text-slate-900">{selectedAnalyticsSession.totalPresent}</div>
+                      </div>
+                      <div className="p-3 bg-purple-50/70 border border-purple-200/80 rounded-xl">
+                        <div className="text-[10px] text-purple-600 uppercase font-bold">Wrote Code</div>
+                        <div className="text-xl font-extrabold text-purple-800">{selectedAnalyticsSession.totalCodeWriters}</div>
+                      </div>
+                      <div className="p-3 bg-emerald-50/70 border border-emerald-200/80 rounded-xl">
+                        <div className="text-[10px] text-emerald-600 uppercase font-bold">Passed All Tests</div>
+                        <div className="text-xl font-extrabold text-emerald-800">
+                          {selectedAnalyticsSession.students.filter((s: any) => s.hasPassed).length}
+                        </div>
+                      </div>
+                      <div className="p-3 bg-indigo-50/70 border border-indigo-200/80 rounded-xl">
+                        <div className="text-[10px] text-indigo-600 uppercase font-bold">Submissions</div>
+                        <div className="text-xl font-extrabold text-indigo-800">{selectedAnalyticsSession.totalSubmissions}</div>
+                      </div>
+                    </div>
+
+                    {/* Student Breakdown Table */}
+                    <div className="space-y-2">
+                      <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
+                        Student-by-Student Attendance & Code Execution Ledger ({selectedAnalyticsSession.students.length} Students)
+                      </h4>
+
+                      <div className="border border-slate-200 rounded-xl overflow-hidden">
+                        <table className="w-full text-left text-xs text-slate-700">
+                          <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold uppercase text-[10px]">
+                            <tr>
+                              <th className="py-2.5 px-3">Student</th>
+                              <th className="py-2.5 px-3">Roll No</th>
+                              <th className="py-2.5 px-3">Joined At</th>
+                              <th className="py-2.5 px-3">Code Execution</th>
+                              <th className="py-2.5 px-3">Anti-Cheat Tab Violations</th>
+                              <th className="py-2.5 px-3 text-right">Final Submission</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100">
+                            {selectedAnalyticsSession.students.length === 0 ? (
+                              <tr>
+                                <td colSpan={6} className="py-8 text-center text-slate-400 italic text-xs">
+                                  No student attendance check-ins recorded for this session.
+                                </td>
+                              </tr>
+                            ) : (
+                              selectedAnalyticsSession.students.map((st: any) => (
+                                <tr key={st.id} className="hover:bg-slate-50/60">
+                                  <td className="py-2.5 px-3 font-semibold text-slate-900">
+                                    {st.name}
+                                    <div className="text-[10px] text-slate-400 font-mono">{st.email}</div>
+                                  </td>
+
+                                  <td className="py-2.5 px-3 font-mono font-semibold text-slate-700">
+                                    {st.rollNo || '—'}
+                                  </td>
+
+                                  <td className="py-2.5 px-3 text-slate-500 font-mono text-[11px]">
+                                    {new Date(st.joinedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                  </td>
+
+                                  <td className="py-2.5 px-3">
+                                    {st.wroteCode ? (
+                                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200">
+                                        <Code2 className="w-3 h-3" /> Wrote Code ({st.attemptCount} runs)
+                                      </span>
+                                    ) : (
+                                      <span className="text-slate-400 italic text-[11px]">No code executed</span>
+                                    )}
+                                  </td>
+
+                                  <td className="py-2.5 px-3">
+                                    {st.tabSwitchCount >= 10 || st.isLocked ? (
+                                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                                        <AlertTriangle className="w-3 h-3" /> Locked ({st.tabSwitchCount} switches)
+                                      </span>
+                                    ) : (
+                                      <span className="text-slate-600 font-mono text-[11px]">
+                                        {st.tabSwitchCount} switches (Normal)
+                                      </span>
+                                    )}
+                                  </td>
+
+                                  <td className="py-2.5 px-3 text-right">
+                                    {st.hasSubmitted ? (
+                                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                        <CheckCircle2 className="w-3.5 h-3.5" /> Submitted ({st.score} Marks)
+                                      </span>
+                                    ) : (
+                                      <span className="text-slate-400 italic text-[11px]">In Progress</span>
+                                    )}
+                                  </td>
+                                </tr>
+                              ))
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+
+                    <div className="flex justify-end pt-2">
+                      <button
+                        onClick={() => setSelectedAnalyticsSession(null)}
+                        className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-xs cursor-pointer"
+                      >
+                        Close Audit
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
-          </div>
-        )}
+          );
+        })()}
 
         {/* TAB: OVERALL ATTENDANCE INTELLIGENCE */}
         {activeTab === 'attendance' && (

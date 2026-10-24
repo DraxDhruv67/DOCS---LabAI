@@ -18,13 +18,9 @@ export async function GET(request: Request) {
   if (batchId) whereClause.batchId = batchId;
   if (subjectId) whereClause.subjectId = subjectId;
 
-  // Strict Academic Isolation: Students can only view lab sessions allocated to their specific batch
+  // Strict student batch isolation: students can ONLY see practical sessions for their allocated batch
   if (user.role === 'STUDENT') {
-    if (user.batchId) {
-      whereClause.batchId = user.batchId;
-    } else {
-      whereClause.batchId = 'unallocated_sentinel_id';
-    }
+    whereClause.batchId = user.batchId || 'unassigned';
   }
 
   const now = new Date();
