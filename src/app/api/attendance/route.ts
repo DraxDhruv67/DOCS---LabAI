@@ -334,6 +334,7 @@ export async function GET(request: Request) {
       });
 
       if (!student || !student.batchId) {
+        console.log(`[ATTENDANCE_API] Student has no batch! user.id: ${user.id}, email: ${user.email}, batchId: ${student?.batchId}`);
         return NextResponse.json({
           role: 'STUDENT',
           subjects: [],
@@ -450,6 +451,8 @@ export async function GET(request: Request) {
       const overallPercentage = totalConductedLabs > 0
         ? Math.round((totalAttendedLabs / totalConductedLabs) * 100)
         : 0;
+
+      console.log(`[ATTENDANCE_API] Student: ${student?.name} (${user.email}), BatchId: ${student?.batchId}, Allocations: ${batchAllocations.length}, Sessions: ${batchSessions.length}, totalConducted: ${totalConductedLabs}, overallPct: ${overallPercentage}`);
 
       return NextResponse.json({
         role: 'STUDENT',

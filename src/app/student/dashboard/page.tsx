@@ -208,6 +208,27 @@ export default function StudentDashboard() {
   const [attendanceData, setAttendanceData] = useState<any>(null);
   const [loadingAttendance, setLoadingAttendance] = useState(false);
 
+  // Fetch attendance data
+  const fetchStudentAttendance = () => {
+    setLoadingAttendance(true);
+    fetch('/api/attendance')
+      .then((res) => res.json())
+      .then((d) => {
+        if (d.role === 'STUDENT') {
+          setAttendanceData(d);
+        }
+      })
+      .catch((err) => console.error('[Attendance Fetch Error]', err))
+      .finally(() => setLoadingAttendance(false));
+  };
+
+  // Fetch attendance when attendance tab is selected
+  useEffect(() => {
+    if (activeTab === 'attendance') {
+      fetchStudentAttendance();
+    }
+  }, [activeTab]);
+
   // Profile states
   const [profileData, setProfileData] = useState<any>(null);
   const [profileName, setProfileName] = useState('');
@@ -216,21 +237,6 @@ export default function StudentDashboard() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [profileMsg, setProfileMsg] = useState<{ success?: boolean; text: string } | null>(null);
   const [profileSaving, setProfileSaving] = useState(false);
-
-  // Fetch attendance when attendance tab is selected
-  useEffect(() => {
-    if (activeTab === 'attendance') {
-      setLoadingAttendance(true);
-      fetch('/api/attendance')
-        .then((res) => res.json())
-        .then((d) => {
-          if (d.role === 'STUDENT') {
-            setAttendanceData(d);
-          }
-        })
-        .finally(() => setLoadingAttendance(false));
-    }
-  }, [activeTab]);
 
   // Fetch profile when profile tab is selected
   useEffect(() => {
@@ -316,6 +322,8 @@ export default function StudentDashboard() {
         .then((res) => res.json())
         .then((d) => setTimetableSlots(d.timetableSlots || []));
     }
+
+    fetchStudentAttendance();
   };
 
   const fetchSubjectExperiments = (subjectId: string) => {
@@ -1208,17 +1216,37 @@ export default function StudentDashboard() {
         {/* TAB: MY LAB ATTENDANCE (SUBJECT-WISE) */}
         {activeTab === 'attendance' && (
           <div className="space-y-6">
-            <div>
-              <h2 className="text-lg font-bold tracking-tight text-slate-900 flex items-center gap-2">
-                <CalendarCheck className="w-5 h-5 text-indigo-600" /> My Lab Attendance
-              </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Track your practical lab attendance subject-wise and monitor your exam eligibility status.
-              </p>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-bold tracking-tight text-slate-900 flex items-center gap-2">
+                  <CalendarCheck className="w-5 h-5 text-indigo-600" /> My Lab Attendance
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Track your practical lab attendance subject-wise and monitor your exam eligibility status.
+                </p>
+              </div>
+              <button
+                onClick={fetchStudentAttendance}
+                disabled={loadingAttendance}
+                className="px-3.5 py-1.5 bg-white hover:bg-slate-50 border border-slate-200/90 text-slate-700 text-xs font-semibold rounded-xl flex items-center gap-1.5 cursor-pointer shadow-2xs transition-colors self-start sm:self-auto disabled:opacity-50"
+                title="Refresh attendance records"
+              >
+                <RotateCcw className={`w-3.5 h-3.5 ${loadingAttendance ? 'animate-spin' : ''}`} />
+                <span>{loadingAttendance ? 'Refreshing...' : 'Refresh Attendance'}</span>
+              </button>
             </div>
 
             {/* Overall Attendance Summary Banner */}
-            {(() => {
+            {loadingAttendance && !attendanceData ? (
+              <div className="bg-white border border-slate-200/90 rounded-3xl p-6 sm:p-7 shadow-2xs space-y-4 animate-pulse">
+                <div className="h-3 bg-slate-200 rounded w-48" />
+                <div className="flex items-baseline gap-4">
+                  <div className="h-10 bg-slate-200 rounded w-28" />
+                  <div className="h-6 bg-slate-200 rounded-full w-40" />
+                </div>
+                <div className="h-3 bg-slate-100 rounded w-3/4" />
+              </div>
+            ) : (() => {
               const totalConductedLabs = attendanceData?.totalConductedLabs ?? (
                 attendanceData?.subjects?.reduce((acc: number, s: any) => acc + (s.totalLabs || 0), 0) || 0
               );
