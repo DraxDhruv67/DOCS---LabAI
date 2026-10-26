@@ -1,6 +1,16 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
+import { detectAICode } from '@/lib/aiDetector';
+
+function formatDuration(ms: number): string {
+  if (!ms || ms < 0) return '0s';
+  const totalSecs = Math.floor(ms / 1000);
+  const mins = Math.floor(totalSecs / 60);
+  const secs = totalSecs % 60;
+  if (mins === 0) return `${secs}s`;
+  return `${mins}m ${secs}s`;
+}
 
 function tokenizeCode(code: string): Set<string> {
   // Strip comments, whitespace, and variable names for structural token comparison
@@ -44,7 +54,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Session ID is required' }, { status: 400 });
   }
 
-  // Fetch all attempts/submissions for this practical session
+  // Fetch all attempts/submissions for this practical session with student info
   const submissions = await prisma.submission.findMany({
     where: { sessionId },
     include: {
@@ -54,21 +64,64 @@ export async function POST(request: Request) {
     },
   });
 
-  if (submissions.length < 2) {
-    return NextResponse.json({
-      message: 'Plagiarism check requires at least 2 student submissions',
-      pairs: [],
-    });
+  // Fetch session entries to accurately calculate time taken in lab
+  const sessionEntries = await prisma.sessionEntry.findMany({
+    where: { sessionId },
+    select: { studentId: true, joinedAt: true },
+  });
+
+  const entryMap = new Map<string, Date>();
+  for (const entry of sessionEntries) {
+    entryMap.set(entry.studentId, new Date(entry.joinedAt));
   }
 
+  // 1. AI-CHECK ANALYSIS FOR EACH SUBMISSION
+  const aiAnalysis = await Promise.all(
+    submissions.map(async (sub) => {
+      const code = sub.finalAttempt?.code || '';
+      const language = sub.finalAttempt?.language || 'text';
+      const aiResult = await detectAICode(code, language);
+
+      const joinedAt = entryMap.get(sub.studentId);
+      const submittedAt = new Date(sub.submittedAt);
+      let timeTaken = 'N/A';
+      let timeTakenMs = 0;
+      if (joinedAt) {
+        timeTakenMs = Math.max(0, submittedAt.getTime() - joinedAt.getTime());
+        timeTaken = formatDuration(timeTakenMs);
+      }
+
+      return {
+        submissionId: sub.id,
+        studentId: sub.student.id,
+        studentName: sub.student.name,
+        rollNo: sub.student.rollNo || 'N/A',
+        questionTitle: sub.question.title,
+        code,
+        language,
+        executionTime: sub.finalAttempt?.executionTime || null,
+        submittedAt: sub.submittedAt,
+        timeTaken,
+        score: sub.totalScore,
+        aiLikelihood: aiResult.aiLikelihood,
+        riskLevel: aiResult.riskLevel,
+        indicators: aiResult.indicators,
+        verdict: aiResult.verdict,
+      };
+    })
+  );
+
+  // 2. PAIRWISE PEER PLAGIARISM CHECK
   const pairs: Array<{
     student1: string;
     student2: string;
+    code1: string;
+    code2: string;
+    language: string;
     questionTitle: string;
     similarity: number;
   }> = [];
 
-  // Compare submissions pairwise
   for (let i = 0; i < submissions.length; i++) {
     for (let j = i + 1; j < submissions.length; j++) {
       const sub1 = submissions[i];
@@ -80,6 +133,9 @@ export async function POST(request: Request) {
         pairs.push({
           student1: `${sub1.student.name} (${sub1.student.rollNo || 'N/A'})`,
           student2: `${sub2.student.name} (${sub2.student.rollNo || 'N/A'})`,
+          code1: sub1.finalAttempt.code,
+          code2: sub2.finalAttempt.code,
+          language: sub1.finalAttempt.language,
           questionTitle: sub1.question.title,
           similarity,
         });
@@ -99,10 +155,14 @@ export async function POST(request: Request) {
   }
 
   pairs.sort((a, b) => b.similarity - a.similarity);
+  aiAnalysis.sort((a, b) => b.aiLikelihood - a.aiLikelihood);
 
   return NextResponse.json({
-    message: 'Plagiarism analysis complete',
+    message: submissions.length < 2
+      ? 'AI Code evaluation complete. (Peer similarity requires at least 2 submissions).'
+      : 'Plagiarism & AI Analysis complete',
     scannedSubmissionsCount: submissions.length,
     pairs,
+    aiAnalysis,
   });
 }

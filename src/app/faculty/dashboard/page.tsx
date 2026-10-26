@@ -36,6 +36,14 @@ import {
   CheckCircle2,
   TrendingUp,
   BarChart2,
+  Code2,
+  Cpu,
+  Copy,
+  Sparkles,
+  Bot,
+  ShieldCheck,
+  Eye,
+  X,
 } from 'lucide-react';
 
 export default function FacultyDashboard() { 
@@ -46,7 +54,7 @@ export default function FacultyDashboard() {
     { id: 'attendance', label: 'Student Attendance', icon: CalendarCheck },
     { id: 'assignments', label: 'Course Assignments', icon: FileText },
     { id: 'timetable', label: 'Timetable Schedule', icon: Calendar },
-    { id: 'plagiarism', label: 'Plagiarism Audit', icon: Search },
+    { id: 'plagiarism', label: 'Plagiarism & AI Audit', icon: ShieldCheck },
     { id: 'profile', label: 'Faculty Profile', icon: User },
   ];
 
@@ -120,6 +128,14 @@ export default function FacultyDashboard() {
   const [attBatchFilter, setAttBatchFilter] = useState<string>('ALL');
   const [attSearch, setAttSearch] = useState<string>('');
   const [selectedStudentHistory, setSelectedStudentHistory] = useState<any>(null);
+
+  // Student Code & AI Inspection Modal states
+  const [selectedStudentCode, setSelectedStudentCode] = useState<any>(null);
+  const [showCodeModal, setShowCodeModal] = useState(false);
+  const [copiedCode, setCopiedCode] = useState(false);
+  const [plagSubTab, setPlagSubTab] = useState<'ai' | 'peer'>('ai');
+  const [showCompareModal, setShowCompareModal] = useState(false);
+  const [selectedPairCompare, setSelectedPairCompare] = useState<any>(null);
 
   // Profile states
   const [profileData, setProfileData] = useState<any>(null);
@@ -928,9 +944,10 @@ export default function FacultyDashboard() {
                             )}
                             <button
                               onClick={() => handleCheckPlagiarism(sess.id)}
-                              className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 rounded-xl text-xs font-medium cursor-pointer"
+                              className="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl text-xs font-semibold cursor-pointer flex items-center gap-1.5 shadow-2xs transition-all"
+                              title="Run AI detection & pairwise plagiarism check on submissions"
                             >
-                              Plagiarism
+                              <ShieldCheck className="w-3.5 h-3.5 text-indigo-600" /> Plag & AI Check
                             </button>
                           </div>
                         </td>
@@ -1028,85 +1045,254 @@ export default function FacultyDashboard() {
           </div>
         )}
 
-        {/* TAB 6: PLAGIARISM */}
+        {/* TAB 6: PLAGIARISM & AI DETECTION */}
         {activeTab === 'plagiarism' && (
           <div className="space-y-6">
-            <div>
-              <h2 className="text-lg font-bold tracking-tight text-slate-900 flex items-center gap-2">
-                <Search className="w-5 h-5 text-indigo-600" /> AST Code Plagiarism Scanner
-              </h2>
-              <p className="text-xs text-slate-500 mt-0.5">Abstract Syntax Tree (AST) token comparison and Jaccard similarity detection.</p>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h2 className="text-lg font-bold tracking-tight text-slate-900 flex items-center gap-2">
+                  <ShieldCheck className="w-5 h-5 text-indigo-600" /> Plagiarism & AI Code Detection Audit
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Dual-engine academic integrity scanner: AI LLM code synthesis detection alongside pairwise AST token similarity.
+                </p>
+              </div>
+
+              {plagiarismReport && (
+                <div className="flex items-center p-1 bg-slate-100 rounded-2xl border border-slate-200 gap-1 text-xs font-semibold">
+                  <button
+                    onClick={() => setPlagSubTab('ai')}
+                    className={`px-3 py-1.5 rounded-xl transition-all flex items-center gap-1.5 cursor-pointer ${
+                      plagSubTab === 'ai'
+                        ? 'bg-white text-indigo-600 shadow-2xs font-bold'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <Bot className="w-3.5 h-3.5" />
+                    <span>AI Detection ({plagiarismReport.aiAnalysis?.length || 0})</span>
+                  </button>
+                  <button
+                    onClick={() => setPlagSubTab('peer')}
+                    className={`px-3 py-1.5 rounded-xl transition-all flex items-center gap-1.5 cursor-pointer ${
+                      plagSubTab === 'peer'
+                        ? 'bg-white text-indigo-600 shadow-2xs font-bold'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <Search className="w-3.5 h-3.5" />
+                    <span>Peer AST Plagiarism ({((plagiarismReport.pairs || plagiarismReport.matches) || []).length} Pairs)</span>
+                  </button>
+                </div>
+              )}
             </div>
 
             {scanningPlagiarism ? (
-              <div className="p-12 text-center bg-white border border-slate-200/90 rounded-2xl text-slate-400 text-xs">
-                Scanning AST tokens for code similarity...
+              <div className="p-16 text-center bg-white border border-slate-200/90 rounded-2xl text-slate-500 text-xs space-y-3">
+                <div className="w-8 h-8 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto" />
+                <div className="font-semibold text-slate-800 text-sm">Evaluating Academic Integrity...</div>
+                <div className="text-slate-400">Running AST tokenization & Gemini AI code generation heuristic scans across submissions.</div>
               </div>
             ) : plagiarismReport ? (
-              <div className="bg-white border border-slate-200/90 rounded-2xl p-6 space-y-4 shadow-2xs">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                  <div>
-                    <h3 className="text-sm font-bold text-slate-900">Code Similarity & Plagiarism Audit</h3>
-                    <p className="text-xs text-slate-500">
-                      Scanned {plagiarismReport.scannedSubmissionsCount || 0} student submissions using AST tokenization.
-                    </p>
-                  </div>
-                  <span className="px-3 py-1 bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-semibold rounded-full">
-                    {((plagiarismReport.pairs || plagiarismReport.matches) || []).length} Pairs Analyzed
-                  </span>
-                </div>
+              <div className="space-y-4">
+                {/* SUBTAB 1: AI-GENERATED CODE DETECTION */}
+                {plagSubTab === 'ai' && (
+                  <div className="bg-white border border-slate-200/90 rounded-2xl p-6 space-y-4 shadow-2xs">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-100 pb-4 gap-2">
+                      <div>
+                        <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                          <Bot className="w-4 h-4 text-purple-600" />
+                          AI-Generated Code Audit Ledger
+                        </h3>
+                        <p className="text-xs text-slate-500">
+                          Automated evaluation of code style, docstring commentary, Big-O annotations, and canonical LLM synthesis patterns.
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2 text-xs">
+                        <span className="px-2.5 py-1 bg-rose-50 border border-rose-200 text-rose-700 font-bold rounded-lg">
+                          {plagiarismReport.aiAnalysis?.filter((a: any) => a.riskLevel === 'HIGH').length || 0} High AI Risk
+                        </span>
+                        <span className="px-2.5 py-1 bg-amber-50 border border-amber-200 text-amber-700 font-bold rounded-lg">
+                          {plagiarismReport.aiAnalysis?.filter((a: any) => a.riskLevel === 'MODERATE').length || 0} Moderate
+                        </span>
+                        <span className="px-2.5 py-1 bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold rounded-lg">
+                          {plagiarismReport.aiAnalysis?.filter((a: any) => a.riskLevel === 'LOW').length || 0} Authentic
+                        </span>
+                      </div>
+                    </div>
 
-                {((plagiarismReport.pairs || plagiarismReport.matches) || []).length === 0 ? (
-                  <div className="p-8 text-center text-slate-400 text-xs italic bg-slate-50 rounded-xl">
-                    {plagiarismReport.message || 'No suspicious code similarity matches found.'}
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    {((plagiarismReport.pairs || plagiarismReport.matches) || []).map((m: any, idx: number) => {
-                      const studentA = m.student1 || m.studentA;
-                      const studentB = m.student2 || m.studentB;
-                      const isHigh = m.similarity >= 70;
-                      return (
-                        <div
-                          key={idx}
-                          className={`p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-                            isHigh ? 'bg-rose-50/60 border-rose-200' : 'bg-slate-50 border-slate-200'
-                          }`}
-                        >
-                          <div className="space-y-1">
-                            <div className="flex items-center gap-2">
-                              {isHigh && <span className="w-2 h-2 rounded-full bg-rose-600 animate-ping" />}
-                              <span className="font-bold text-slate-900 text-xs">{studentA}</span>
-                              <span className="text-slate-400 text-xs font-normal">↔</span>
-                              <span className="font-bold text-slate-900 text-xs">{studentB}</span>
-                            </div>
-                            {m.questionTitle && (
-                              <div className="text-[11px] text-slate-500">
-                                Problem Statement: <strong className="text-slate-700">{m.questionTitle}</strong>
-                              </div>
-                            )}
-                          </div>
-
-                          <div className="flex items-center gap-2">
-                            <span
-                              className={`px-3 py-1 rounded-full font-bold text-xs ${
+                    {(!plagiarismReport.aiAnalysis || plagiarismReport.aiAnalysis.length === 0) ? (
+                      <div className="p-10 text-center text-slate-400 text-xs italic bg-slate-50 rounded-xl">
+                        No student code submissions available to evaluate for this session.
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 gap-3">
+                        {plagiarismReport.aiAnalysis.map((item: any, idx: number) => {
+                          const isHigh = item.riskLevel === 'HIGH';
+                          const isMod = item.riskLevel === 'MODERATE';
+                          return (
+                            <div
+                              key={idx}
+                              className={`p-4 rounded-2xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
                                 isHigh
-                                  ? 'bg-rose-100 text-rose-800 border border-rose-200'
-                                  : 'bg-amber-100 text-amber-800 border border-amber-200'
+                                  ? 'bg-rose-50/60 border-rose-200'
+                                  : isMod
+                                  ? 'bg-amber-50/50 border-amber-200'
+                                  : 'bg-slate-50/80 border-slate-200'
                               }`}
                             >
-                              {m.similarity}% Similarity
-                            </span>
-                          </div>
-                        </div>
-                      );
-                    })}
+                              <div className="space-y-1.5 flex-1">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="font-bold text-slate-900 text-sm">{item.studentName}</span>
+                                  <span className="px-2 py-0.5 bg-indigo-50 border border-indigo-200 text-indigo-700 font-mono font-bold rounded-md text-[10px]">
+                                    {item.rollNo}
+                                  </span>
+                                  <span className="text-slate-400 text-xs">•</span>
+                                  <span className="text-xs text-slate-600 font-medium">{item.questionTitle}</span>
+                                </div>
+
+                                <div className="text-[11px] text-slate-500 flex flex-wrap items-center gap-x-3 gap-y-1">
+                                  <span className="font-semibold text-indigo-600">⏱️ Time Taken: {item.timeTaken || 'N/A'}</span>
+                                  {item.executionTime !== null && item.executionTime !== undefined && (
+                                    <span className="font-mono text-slate-600">⚡ Runtime: {item.executionTime}ms</span>
+                                  )}
+                                  <span className="font-mono text-slate-600">💻 {(item.language || 'text').toUpperCase()}</span>
+                                  <span className="font-bold text-emerald-700">🎯 {item.score} Marks</span>
+                                </div>
+
+                                {item.indicators && item.indicators.length > 0 && (
+                                  <div className="flex flex-wrap gap-1.5 pt-1">
+                                    {item.indicators.map((ind: string, iIdx: number) => (
+                                      <span
+                                        key={iIdx}
+                                        className="px-2 py-0.5 bg-white/90 border border-slate-200 text-slate-700 rounded-md text-[10px]"
+                                      >
+                                        🔍 {ind}
+                                      </span>
+                                    ))}
+                                  </div>
+                                )}
+
+                                {item.verdict && (
+                                  <div className="text-[11px] text-slate-600 italic pt-0.5">
+                                    &ldquo;{item.verdict}&rdquo;
+                                  </div>
+                                )}
+                              </div>
+
+                              <div className="flex flex-row sm:flex-col items-end justify-between sm:justify-center gap-2 shrink-0">
+                                <span
+                                  className={`px-3 py-1.5 rounded-xl font-bold text-xs border shadow-2xs flex items-center gap-1.5 ${
+                                    isHigh
+                                      ? 'bg-rose-100 text-rose-800 border-rose-300 animate-pulse'
+                                      : isMod
+                                      ? 'bg-amber-100 text-amber-800 border-amber-300'
+                                      : 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                                  }`}
+                                >
+                                  <Bot className="w-3.5 h-3.5" />
+                                  <span>{item.aiLikelihood}% AI Probability</span>
+                                </span>
+
+                                <button
+                                  onClick={() => {
+                                    setSelectedStudentCode(item);
+                                    setShowCodeModal(true);
+                                  }}
+                                  className="px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-800 border border-slate-200 rounded-xl text-xs font-bold cursor-pointer transition-all flex items-center gap-1.5 shadow-2xs"
+                                >
+                                  <Code2 className="w-3.5 h-3.5 text-indigo-600" />
+                                  <span>Inspect Code</span>
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* SUBTAB 2: PEER AST PLAGIARISM */}
+                {plagSubTab === 'peer' && (
+                  <div className="bg-white border border-slate-200/90 rounded-2xl p-6 space-y-4 shadow-2xs">
+                    <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                      <div>
+                        <h3 className="text-sm font-bold text-slate-900">AST Token Code Similarity & Peer Plagiarism</h3>
+                        <p className="text-xs text-slate-500">
+                          Scanned {plagiarismReport.scannedSubmissionsCount || 0} student submissions using Abstract Syntax Tree tokenization.
+                        </p>
+                      </div>
+                      <span className="px-3 py-1 bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-semibold rounded-full">
+                        {((plagiarismReport.pairs || plagiarismReport.matches) || []).length} Pairs Analyzed
+                      </span>
+                    </div>
+
+                    {((plagiarismReport.pairs || plagiarismReport.matches) || []).length === 0 ? (
+                      <div className="p-8 text-center text-slate-400 text-xs italic bg-slate-50 rounded-xl">
+                        {plagiarismReport.message || 'No suspicious code similarity matches found.'}
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        {((plagiarismReport.pairs || plagiarismReport.matches) || []).map((m: any, idx: number) => {
+                          const studentA = m.student1 || m.studentA;
+                          const studentB = m.student2 || m.studentB;
+                          const isHigh = m.similarity >= 70;
+                          return (
+                            <div
+                              key={idx}
+                              className={`p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                                isHigh ? 'bg-rose-50/60 border-rose-200' : 'bg-slate-50 border-slate-200'
+                              }`}
+                            >
+                              <div className="space-y-1">
+                                <div className="flex items-center gap-2">
+                                  {isHigh && <span className="w-2 h-2 rounded-full bg-rose-600 animate-ping" />}
+                                  <span className="font-bold text-slate-900 text-xs">{studentA}</span>
+                                  <span className="text-slate-400 text-xs font-normal">↔</span>
+                                  <span className="font-bold text-slate-900 text-xs">{studentB}</span>
+                                </div>
+                                {m.questionTitle && (
+                                  <div className="text-[11px] text-slate-500">
+                                    Problem Statement: <strong className="text-slate-700">{m.questionTitle}</strong>
+                                  </div>
+                                )}
+                              </div>
+
+                              <div className="flex items-center gap-2">
+                                <span
+                                  className={`px-3 py-1 rounded-full font-bold text-xs ${
+                                    isHigh
+                                      ? 'bg-rose-100 text-rose-800 border border-rose-200'
+                                      : 'bg-amber-100 text-amber-800 border border-amber-200'
+                                  }`}
+                                >
+                                  {m.similarity}% Similarity
+                                </span>
+
+                                {m.code1 && m.code2 && (
+                                  <button
+                                    onClick={() => {
+                                      setSelectedPairCompare(m);
+                                      setShowCompareModal(true);
+                                    }}
+                                    className="px-3 py-1 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-xl text-xs font-semibold cursor-pointer shadow-2xs flex items-center gap-1"
+                                  >
+                                    <Eye className="w-3.5 h-3.5 text-indigo-600" />
+                                    <span>Compare Codes</span>
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
             ) : (
               <div className="p-12 text-center bg-white border border-slate-200/90 rounded-2xl text-slate-400 text-xs">
-                Select a lab session under "Practical Lab Sessions" to run the AST similarity scan.
+                Select a lab session under &quot;Practical Lab Sessions&quot; to run the Plagiarism & AI detection scan.
               </div>
             )}
           </div>
@@ -1502,7 +1688,7 @@ export default function FacultyDashboard() {
                 <div className="p-3 bg-rose-50 border border-rose-200 rounded-2xl flex items-center justify-between text-xs text-rose-800">
                   <div className="flex items-center gap-2 font-semibold">
                     <ShieldAlert className="w-4 h-4 text-rose-600 shrink-0" />
-                    <span>{rosterSession.lockedStudentsCount} student(s) locked out for exceeding 10 tab switches!</span>
+                    <span>{rosterSession.lockedStudentsCount} student(s) locked out for exceeding 3 tab switches!</span>
                   </div>
                   <span className="text-[11px] text-rose-600 font-mono">Requires Faculty Action</span>
                 </div>
@@ -1576,25 +1762,67 @@ export default function FacultyDashboard() {
                               <span>{entry.student?.name}</span>
                               {entry.isLocked && (
                                 <span className="px-1.5 py-0.2 bg-rose-600 text-white rounded text-[9px] font-bold">
-                                  LOCKED (10/10 Tabs)
+                                  LOCKED (3/3 Tabs)
                                 </span>
                               )}
                               {!entry.isLocked && (entry.tabSwitchCount || 0) > 0 && (
                                 <span className="px-1.5 py-0.2 bg-amber-100 text-amber-800 border border-amber-300 rounded text-[9px] font-mono">
-                                  {entry.tabSwitchCount}/10 Tabs
+                                  {entry.tabSwitchCount}/3 Tabs
                                 </span>
                               )}
                             </div>
-                            <div className="text-[10px] text-slate-400 flex items-center gap-2 mt-0.5">
+                            <div className="text-[10px] text-slate-400 flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5">
                               <span>Joined: {new Date(entry.joinedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                               {entry.lastActiveAt && (
                                 <span>• Last Active: {new Date(entry.lastActiveAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span>
+                              )}
+                              {entry.timeTaken && (
+                                <span className="font-semibold text-indigo-600 bg-indigo-50 px-1.5 py-0.2 rounded border border-indigo-100">
+                                  ⏱️ {entry.timeTaken}
+                                </span>
+                              )}
+                              {entry.executionTime !== null && entry.executionTime !== undefined && (
+                                <span className="text-slate-600 font-mono">
+                                  ⚡ {entry.executionTime}ms
+                                </span>
+                              )}
+                              {entry.hasSubmitted && (
+                                <span className="text-emerald-600 font-bold">
+                                  • {entry.score} Marks
+                                </span>
                               )}
                             </div>
                           </div>
                         </div>
 
                         <div className="flex items-center gap-2">
+                          {entry.code ? (
+                            <button
+                              onClick={() => {
+                                setSelectedStudentCode({
+                                  studentName: entry.student?.name,
+                                  rollNo: entry.student?.rollNo,
+                                  questionTitle: entry.questionTitle || rosterSession.experiment?.title,
+                                  language: entry.language || 'c',
+                                  code: entry.code,
+                                  executionTime: entry.executionTime,
+                                  timeTaken: entry.timeTaken,
+                                  score: entry.score,
+                                  attemptStatus: entry.attemptStatus,
+                                  submittedAt: entry.submittedAt,
+                                });
+                                setShowCodeModal(true);
+                              }}
+                              className="px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl font-bold text-xs flex items-center gap-1.5 cursor-pointer transition-all shadow-2xs"
+                              title="Inspect student code submission & execution metrics"
+                            >
+                              <Code2 className="w-3.5 h-3.5 text-indigo-600" />
+                              <span>View Code</span>
+                            </button>
+                          ) : (
+                            <span className="text-[11px] text-slate-400 italic">No code run</span>
+                          )}
+
                           {entry.isLocked ? (
                             <button
                               onClick={() => handleUnlockStudent(rosterSession.id, entry.student?.id)}
@@ -2161,6 +2389,227 @@ export default function FacultyDashboard() {
                   </button>
                 </div>
               </form>
+            </div>
+          </div>
+        )}
+        {/* STUDENT CODE & EXECUTION METRICS MODAL */}
+        {showCodeModal && selectedStudentCode && (
+          <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+            <div className="bg-white border border-slate-200/90 rounded-3xl max-w-3xl w-full shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+              {/* Modal Header */}
+              <div className="p-5 sm:p-6 border-b border-slate-100 flex items-start justify-between bg-slate-50/50">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <span className="p-1.5 bg-indigo-50 text-indigo-700 rounded-lg">
+                      <Code2 className="w-5 h-5" />
+                    </span>
+                    <h3 className="text-base font-bold text-slate-900">
+                      {selectedStudentCode.studentName}
+                    </h3>
+                    <span className="px-2 py-0.5 bg-indigo-50 border border-indigo-200 text-indigo-700 font-mono font-bold rounded-md text-xs">
+                      {selectedStudentCode.rollNo || 'N/A'}
+                    </span>
+                  </div>
+                  <div className="text-xs text-slate-500">
+                    Problem Statement: <strong className="text-slate-800">{selectedStudentCode.questionTitle || 'Practical Task'}</strong>
+                  </div>
+                </div>
+
+                <button
+                  onClick={() => setShowCodeModal(false)}
+                  className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-all cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* Metrics Header Cards */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-4 sm:p-6 bg-slate-50 border-b border-slate-100 text-xs">
+                <div className="p-3 bg-white rounded-2xl border border-slate-200 shadow-2xs space-y-0.5">
+                  <div className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Time Taken (Lab)</div>
+                  <div className="text-sm font-extrabold text-indigo-600">
+                    ⏱️ {selectedStudentCode.timeTaken || 'In Lab'}
+                  </div>
+                </div>
+
+                <div className="p-3 bg-white rounded-2xl border border-slate-200 shadow-2xs space-y-0.5">
+                  <div className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Execution Runtime</div>
+                  <div className="text-sm font-extrabold text-slate-900 font-mono">
+                    ⚡ {selectedStudentCode.executionTime !== null && selectedStudentCode.executionTime !== undefined ? `${selectedStudentCode.executionTime} ms` : 'N/A'}
+                  </div>
+                </div>
+
+                <div className="p-3 bg-white rounded-2xl border border-slate-200 shadow-2xs space-y-0.5">
+                  <div className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Score & Status</div>
+                  <div className="text-sm font-extrabold text-emerald-600">
+                    🎯 {selectedStudentCode.score ?? 0} Marks
+                  </div>
+                </div>
+
+                <div className="p-3 bg-white rounded-2xl border border-slate-200 shadow-2xs space-y-0.5">
+                  <div className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Language</div>
+                  <div className="text-sm font-extrabold text-slate-900 uppercase font-mono">
+                    💻 {selectedStudentCode.language || 'C'}
+                  </div>
+                </div>
+              </div>
+
+              {/* Optional AI breakdown banner */}
+              {selectedStudentCode.aiLikelihood !== undefined && (
+                <div className={`p-4 mx-6 mt-4 rounded-2xl border text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${
+                  selectedStudentCode.riskLevel === 'HIGH'
+                    ? 'bg-rose-50 border-rose-200 text-rose-900'
+                    : selectedStudentCode.riskLevel === 'MODERATE'
+                    ? 'bg-amber-50 border-amber-200 text-amber-900'
+                    : 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                }`}>
+                  <div className="space-y-1">
+                    <div className="font-bold flex items-center gap-1.5">
+                      <Bot className="w-4 h-4" />
+                      <span>AI Detection Score: {selectedStudentCode.aiLikelihood}% Probability ({selectedStudentCode.riskLevel} Risk)</span>
+                    </div>
+                    {selectedStudentCode.indicators && selectedStudentCode.indicators.length > 0 && (
+                      <div className="flex flex-wrap gap-1">
+                        {selectedStudentCode.indicators.map((ind: string, iIdx: number) => (
+                          <span key={iIdx} className="px-2 py-0.5 bg-white/80 rounded text-[10px] border border-black/5">
+                            {ind}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  {selectedStudentCode.verdict && (
+                    <div className="text-[11px] italic opacity-85">
+                      &ldquo;{selectedStudentCode.verdict}&rdquo;
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Code Viewer Container */}
+              <div className="p-4 sm:p-6 flex-1 overflow-hidden flex flex-col min-h-0">
+                <div className="flex items-center justify-between pb-2 text-xs text-slate-500">
+                  <span className="font-mono text-[11px]">
+                    solution.{selectedStudentCode.language === 'cpp' ? 'cpp' : selectedStudentCode.language === 'c' ? 'c' : selectedStudentCode.language === 'python' ? 'py' : 'txt'}
+                    {' '}• {(selectedStudentCode.code || '').split('\n').length} lines
+                  </span>
+                  <button
+                    onClick={() => {
+                      if (selectedStudentCode.code) {
+                        navigator.clipboard.writeText(selectedStudentCode.code);
+                        setCopiedCode(true);
+                        setTimeout(() => setCopiedCode(false), 2000);
+                      }
+                    }}
+                    className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold flex items-center gap-1 cursor-pointer transition-all"
+                  >
+                    <Copy className="w-3 h-3" />
+                    <span>{copiedCode ? 'Copied!' : 'Copy Code'}</span>
+                  </button>
+                </div>
+
+                <div className="flex-1 overflow-auto rounded-2xl bg-slate-950 p-4 font-mono text-xs text-slate-100 border border-slate-800 shadow-inner">
+                  {selectedStudentCode.code ? (
+                    <div className="table w-full">
+                      {selectedStudentCode.code.split('\n').map((line: string, lIdx: number) => (
+                        <div key={lIdx} className="table-row hover:bg-slate-900/60 leading-relaxed">
+                          <span className="table-cell select-none pr-4 text-right text-slate-600 border-r border-slate-800 text-[11px] w-8">
+                            {lIdx + 1}
+                          </span>
+                          <span className="table-cell pl-4 whitespace-pre font-mono">
+                            {line || ' '}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="p-8 text-center text-slate-500 italic">
+                      No code submitted for this experiment attempt.
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Modal Footer */}
+              <div className="p-4 sm:p-5 border-t border-slate-100 bg-slate-50/50 flex justify-end">
+                <button
+                  onClick={() => setShowCodeModal(false)}
+                  className="px-5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold cursor-pointer shadow-xs"
+                >
+                  Close Code Inspector
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* SIDE-BY-SIDE PLAGIARISM CODE COMPARISON MODAL */}
+        {showCompareModal && selectedPairCompare && (
+          <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+            <div className="bg-white border border-slate-200/90 rounded-3xl max-w-5xl w-full shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+              {/* Header */}
+              <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                    <Search className="w-4 h-4 text-indigo-600" />
+                    AST Code Similarity Comparison
+                  </h3>
+                  <div className="text-xs text-slate-500 mt-0.5">
+                    Problem: <strong className="text-slate-800">{selectedPairCompare.questionTitle}</strong>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <span className={`px-3 py-1 rounded-full text-xs font-bold border shadow-2xs ${
+                    selectedPairCompare.similarity >= 70
+                      ? 'bg-rose-100 text-rose-800 border-rose-300'
+                      : 'bg-amber-100 text-amber-800 border-amber-300'
+                  }`}>
+                    {selectedPairCompare.similarity}% Similarity
+                  </span>
+                  <button
+                    onClick={() => setShowCompareModal(false)}
+                    className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200 transition-all cursor-pointer"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Two columns */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-5 flex-1 overflow-hidden min-h-0">
+                {/* Student 1 */}
+                <div className="flex flex-col min-h-0 bg-slate-950 rounded-2xl border border-slate-800 overflow-hidden">
+                  <div className="px-4 py-2 bg-slate-900 border-b border-slate-800 text-xs font-bold text-slate-200 flex justify-between items-center">
+                    <span>{selectedPairCompare.student1}</span>
+                    <span className="text-[10px] text-slate-400 uppercase font-mono">{selectedPairCompare.language || 'Code'}</span>
+                  </div>
+                  <div className="p-3 flex-1 overflow-auto font-mono text-xs text-slate-100">
+                    <pre className="whitespace-pre">{selectedPairCompare.code1 || 'No code'}</pre>
+                  </div>
+                </div>
+
+                {/* Student 2 */}
+                <div className="flex flex-col min-h-0 bg-slate-950 rounded-2xl border border-slate-800 overflow-hidden">
+                  <div className="px-4 py-2 bg-slate-900 border-b border-slate-800 text-xs font-bold text-slate-200 flex justify-between items-center">
+                    <span>{selectedPairCompare.student2}</span>
+                    <span className="text-[10px] text-slate-400 uppercase font-mono">{selectedPairCompare.language || 'Code'}</span>
+                  </div>
+                  <div className="p-3 flex-1 overflow-auto font-mono text-xs text-slate-100">
+                    <pre className="whitespace-pre">{selectedPairCompare.code2 || 'No code'}</pre>
+                  </div>
+                </div>
+              </div>
+
+              {/* Footer */}
+              <div className="p-4 border-t border-slate-100 bg-slate-50 flex justify-end">
+                <button
+                  onClick={() => setShowCompareModal(false)}
+                  className="px-5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold cursor-pointer shadow-xs"
+                >
+                  Close Comparison
+                </button>
+              </div>
             </div>
           </div>
         )}

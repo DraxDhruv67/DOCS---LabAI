@@ -56,10 +56,53 @@ export async function GET(request: Request) {
         },
         orderBy: { joinedAt: 'desc' },
       },
+      submissions: {
+        include: {
+          student: { select: { id: true, name: true, rollNo: true, email: true } },
+          finalAttempt: {
+            select: {
+              id: true,
+              code: true,
+              language: true,
+              status: true,
+              executionTime: true,
+              score: true,
+              createdAt: true,
+              testResultsJson: true,
+            },
+          },
+          question: { select: { id: true, title: true } },
+        },
+        orderBy: { submittedAt: 'desc' },
+      },
+      attempts: {
+        select: {
+          id: true,
+          studentId: true,
+          attemptNumber: true,
+          code: true,
+          language: true,
+          status: true,
+          executionTime: true,
+          score: true,
+          createdAt: true,
+          question: { select: { id: true, title: true } },
+        },
+        orderBy: { createdAt: 'desc' },
+      },
       _count: { select: { sessionEntries: true, submissions: true } },
     },
     orderBy: { startTime: 'desc' },
   });
+
+  const formatDuration = (ms: number) => {
+    if (!ms || ms < 0) return '0s';
+    const totalSecs = Math.floor(ms / 1000);
+    const mins = Math.floor(totalSecs / 60);
+    const secs = totalSecs % 60;
+    if (mins === 0) return `${secs}s`;
+    return `${mins}m ${secs}s`;
+  };
 
   // Dynamically update status based on current time & enrich with live attendance intelligence
   const enrichedSessions = await Promise.all(
@@ -89,9 +132,48 @@ export async function GET(request: Request) {
       const entriesWithActive = sess.sessionEntries.map((e) => {
         const lastActiveMs = e.lastActiveAt ? new Date(e.lastActiveAt).getTime() : new Date(e.joinedAt).getTime();
         const isLiveActive = computedStatus === 'ACTIVE' && (nowMs - lastActiveMs <= 45000);
+
+        // Find student submission or latest attempt
+        const studentSub = sess.submissions.find((sub) => sub.studentId === e.student.id);
+        const studentLatestAttempt = sess.attempts.find((att) => att.studentId === e.student.id);
+        const studentAttempts = sess.attempts.filter((att) => att.studentId === e.student.id);
+
+        let timeTaken = 'N/A';
+        let timeTakenMs = 0;
+        const joinedMs = new Date(e.joinedAt).getTime();
+
+        if (studentSub) {
+          const subMs = new Date(studentSub.submittedAt).getTime();
+          timeTakenMs = Math.max(0, subMs - joinedMs);
+          timeTaken = formatDuration(timeTakenMs);
+        } else if (studentLatestAttempt) {
+          const attMs = new Date(studentLatestAttempt.createdAt).getTime();
+          timeTakenMs = Math.max(0, attMs - joinedMs);
+          timeTaken = `${formatDuration(timeTakenMs)} (In Progress)`;
+        } else {
+          timeTakenMs = Math.max(0, nowMs - joinedMs);
+          timeTaken = `${formatDuration(timeTakenMs)} (In Lab)`;
+        }
+
+        const studentCode = studentSub?.finalAttempt?.code || studentLatestAttempt?.code || null;
+        const codeLanguage = studentSub?.finalAttempt?.language || studentLatestAttempt?.language || null;
+        const executionTime = studentSub?.finalAttempt?.executionTime ?? studentLatestAttempt?.executionTime ?? null;
+        const questionTitle = studentSub?.question?.title || studentLatestAttempt?.question?.title || sess.experiment?.title || 'Practical Task';
+
         return {
           ...e,
           isLiveActive,
+          hasSubmitted: !!studentSub,
+          submittedAt: studentSub?.submittedAt || null,
+          timeTaken,
+          timeTakenMs,
+          code: studentCode,
+          language: codeLanguage,
+          executionTime,
+          score: studentSub?.totalScore ?? studentLatestAttempt?.score ?? 0,
+          attemptCount: studentAttempts.length,
+          attemptStatus: studentSub ? 'SUBMITTED' : (studentLatestAttempt?.status || 'NOT_STARTED'),
+          questionTitle,
         };
       });
 

@@ -2196,7 +2196,7 @@ export default function AdminDashboard() {
                                   </td>
 
                                   <td className="py-2.5 px-3">
-                                    {st.tabSwitchCount >= 10 || st.isLocked ? (
+                                    {st.tabSwitchCount >= 3 || st.isLocked ? (
                                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
                                         <AlertTriangle className="w-3 h-3" /> Locked ({st.tabSwitchCount} switches)
                                       </span>

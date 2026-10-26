@@ -85,7 +85,7 @@ export default function StudentDashboard() {
   const [attempts, setAttempts] = useState<any[]>([]);
 
   // Anti-Cheat & Full Screen Workspace States
-  const MAX_TAB_SWITCHES = 10;
+  const MAX_TAB_SWITCHES = 3;
   const [isFullScreen, setIsFullScreen] = useState(false);
   const [tabSwitchCount, setTabSwitchCount] = useState(0);
   const [isExamLocked, setIsExamLocked] = useState(false);
@@ -564,15 +564,15 @@ export default function StudentDashboard() {
         {/* Anti-cheat tab switch warning banner */}
         {showTabSwitchWarning && !isExamLocked && (
           <div className={`px-4 py-2 flex items-center justify-between text-xs font-bold shrink-0 shadow-lg z-50 transition-all ${
-            tabSwitchCount < 8 ? 'bg-amber-400 text-slate-950 animate-pulse' : 'bg-rose-500 text-white animate-bounce'
+            tabSwitchCount < 2 ? 'bg-amber-400 text-slate-950 animate-pulse' : 'bg-rose-500 text-white animate-bounce'
           }`}>
             <div className="flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 shrink-0" />
               <span>
-                {tabSwitchCount < 8 ? (
+                {tabSwitchCount < 2 ? (
                   <>⚠️ Live Lab Tab Switch Warning ({tabSwitchCount}/{MAX_TAB_SWITCHES}): Focus loss detected. You have {MAX_TAB_SWITCHES - tabSwitchCount} switch(es) remaining before workspace lock.</>
                 ) : (
-                  <>🚨 Critical Final Warning ({tabSwitchCount}/{MAX_TAB_SWITCHES}): Only {MAX_TAB_SWITCHES - tabSwitchCount} switch(es) left! Reaching {MAX_TAB_SWITCHES} will lock your workspace.</>
+                  <>🚨 Critical Final Warning ({tabSwitchCount}/{MAX_TAB_SWITCHES}): Only {MAX_TAB_SWITCHES - tabSwitchCount} switch left! Reaching {MAX_TAB_SWITCHES} will lock your workspace.</>
                 )}
               </span>
             </div>
@@ -705,7 +705,7 @@ export default function StudentDashboard() {
               <div className={`hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-semibold border ${
                 tabSwitchCount === 0
                   ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
-                  : tabSwitchCount < 8
+                  : tabSwitchCount < 2
                   ? 'bg-amber-500/10 border-amber-500/30 text-amber-400'
                   : 'bg-rose-500/20 border-rose-500/40 text-rose-400 animate-pulse'
               }`}>

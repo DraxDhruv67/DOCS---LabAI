@@ -66,7 +66,7 @@ export async function POST(request: Request) {
     }
 
     const nextCount = entry.tabSwitchCount + 1;
-    const isNowLocked = nextCount >= 10;
+    const isNowLocked = nextCount >= 3;
 
     const updatedEntry = await prisma.sessionEntry.update({
       where: { id: entry.id },
@@ -78,14 +78,14 @@ export async function POST(request: Request) {
       },
     });
 
-    // If lock limit reached (10 tab switches), alert the faculty & log audit
+    // If lock limit reached (3 tab switches), alert the faculty & log audit
     if (isNowLocked) {
       if (session.facultyId) {
         await prisma.notification.create({
           data: {
             userId: session.facultyId,
             title: `🚨 Live Lab Workspace Locked: ${user.name}`,
-            message: `Student ${user.name} (${user.rollNo || 'Roll N/A'}) exceeded 10 tab switches in ${session.subject?.name || 'Practical Lab'}. Workspace is locked pending your authorization.`,
+            message: `Student ${user.name} (${user.rollNo || 'Roll N/A'}) exceeded 3 tab switches in ${session.subject?.name || 'Practical Lab'}. Workspace is locked pending your authorization.`,
             type: 'PRACTICAL',
             targetUrl: `/faculty/dashboard?tab=sessions`,
           },
