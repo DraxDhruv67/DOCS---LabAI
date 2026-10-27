@@ -309,11 +309,11 @@ export default function StudentDashboard() {
         }
       });
 
-    fetch(`/api/faculty/sessions${currentUser.batchId ? `?batchId=${currentUser.batchId}` : ''}`)
+    fetch('/api/faculty/sessions')
       .then((res) => res.json())
       .then((d) => setSessions(d.sessions || []));
 
-    fetch(`/api/faculty/assignments${currentUser.batchId ? `?batchId=${currentUser.batchId}` : ''}`)
+    fetch('/api/faculty/assignments')
       .then((res) => res.json())
       .then((d) => setAssignments(d.assignments || []));
 
@@ -981,9 +981,9 @@ export default function StudentDashboard() {
           <div className="space-y-5">
             <div>
               <h2 className="text-lg font-bold tracking-tight text-slate-900 flex items-center gap-2">
-                <Clock className="w-5 h-5 text-indigo-600" /> Allocated Practical Lab Sessions
+                <Clock className="w-5 h-5 text-indigo-600" /> Practical Lab Sessions
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5">Live evaluation sessions and scheduled laboratories for your batch.</p>
+              <p className="text-xs text-slate-500 mt-0.5">Live evaluation sessions and scheduled laboratories.</p>
             </div>
 
             <div className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-2xs">
@@ -1002,7 +1002,7 @@ export default function StudentDashboard() {
                   {sessions.length === 0 ? (
                     <tr>
                       <td colSpan={6} className="py-10 text-center text-slate-400 italic">
-                        No practical lab sessions scheduled yet for your batch.
+                        No practical lab sessions scheduled yet.
                       </td>
                     </tr>
                   ) : (

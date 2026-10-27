@@ -8,20 +8,10 @@ export async function GET() {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  if (!user.batchId) {
-    return NextResponse.json({ subjects: [] });
-  }
-
-  // Fetch allocations for the student's batch
-  const allocations = await prisma.subjectFacultyBatch.findMany({
-    where: { batchId: user.batchId },
-    include: {
-      subject: true,
-    },
+  // Open access: return all curriculum subjects so every student can view and attempt experiments
+  const subjects = await prisma.subject.findMany({
+    orderBy: { name: 'asc' },
   });
-
-  // Extract unique subjects from allocations
-  const subjects = Array.from(new Map(allocations.map(a => [a.subject.id, a.subject])).values());
 
   return NextResponse.json({ subjects });
 }

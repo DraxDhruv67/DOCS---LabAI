@@ -55,10 +55,25 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Question not found' }, { status: 404 });
   }
 
+  // Check if sessionId is a valid PracticalSession in DB; fallback safely if practicing from catalog
+  let targetSessionId = sessionId;
+  const existingSession = await prisma.practicalSession.findUnique({
+    where: { id: sessionId },
+  });
+
+  if (!existingSession) {
+    const fallbackSession = await prisma.practicalSession.findFirst({
+      orderBy: { createdAt: 'desc' },
+    });
+    if (fallbackSession) {
+      targetSessionId = fallbackSession.id;
+    }
+  }
+
   // Calculate current attempt number
   const previousAttemptCount = await prisma.attempt.count({
     where: {
-      sessionId,
+      sessionId: targetSessionId,
       studentId: user.id,
       questionId,
     },
@@ -72,7 +87,7 @@ export async function POST(request: Request) {
   // Store attempt in database without overwriting previous attempts
   const attempt = await prisma.attempt.create({
     data: {
-      sessionId,
+      sessionId: targetSessionId,
       studentId: user.id,
       questionId,
       attemptNumber,
@@ -87,18 +102,18 @@ export async function POST(request: Request) {
     },
   });
 
-  // Upsert official submission record
+  // Upsert official submission record using resolved valid session ID
   const submission = await prisma.submission.upsert({
     where: {
-      id: `${sessionId}_${user.id}_${questionId}`,
+      id: `${targetSessionId}_${user.id}_${questionId}`,
     },
     update: {
       finalAttemptId: attempt.id,
       totalScore: attempt.score,
     },
     create: {
-      id: `${sessionId}_${user.id}_${questionId}`,
-      sessionId,
+      id: `${targetSessionId}_${user.id}_${questionId}`,
+      sessionId: targetSessionId,
       studentId: user.id,
       questionId,
       finalAttemptId: attempt.id,

@@ -18,10 +18,8 @@ export async function GET(request: Request) {
   if (batchId) whereClause.batchId = batchId;
   if (subjectId) whereClause.subjectId = subjectId;
 
-  // Strict student batch isolation: students can ONLY see practical sessions for their allocated batch
-  if (user.role === 'STUDENT') {
-    whereClause.batchId = user.batchId || 'unassigned';
-  }
+  // Open access: allow students to see all active and scheduled practical sessions
+  // (Batch barrier lifted so every student can view experiments and attempt them)
 
   const now = new Date();
 

@@ -16,10 +16,7 @@ export async function GET(request: Request) {
   if (subjectId) whereClause.subjectId = subjectId;
   if (batchId) whereClause.batchId = batchId;
 
-  // Strict student batch isolation: students can ONLY see assignments for their allocated batch
-  if (user.role === 'STUDENT') {
-    whereClause.batchId = user.batchId || 'unassigned';
-  }
+  // Open access: allow students to view course assignments across batches
 
   const assignments = await prisma.assignment.findMany({
     where: whereClause,
