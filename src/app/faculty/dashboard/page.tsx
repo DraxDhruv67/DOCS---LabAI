@@ -784,7 +784,7 @@ export default function FacultyDashboard() {
                       </div>
                     </div>
 
-                    <p className="text-xs text-slate-600 leading-relaxed">{exp.description}</p>
+                    <p className="text-xs text-slate-500 italic">Practical Examination Challenge #{exp.experimentNo}</p>
 
                     {/* Question Sub-items */}
                     <div className="space-y-2 pt-2">
@@ -792,7 +792,7 @@ export default function FacultyDashboard() {
                         <div key={q.id} className="p-3 bg-slate-50/70 border border-slate-200/80 rounded-xl flex items-center justify-between text-xs">
                           <div>
                             <div className="font-semibold text-slate-900">{q.title}</div>
-                            <div className="text-[11px] text-slate-500">{q.description}</div>
+                            <div className="text-[11px] text-slate-500 line-clamp-1">{q.description}</div>
                           </div>
                           <div className="flex items-center gap-3">
                             <span className="px-2.5 py-0.5 bg-white border border-slate-200 text-slate-700 text-[10px] font-semibold rounded-md font-mono">

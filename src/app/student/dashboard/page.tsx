@@ -1092,15 +1092,20 @@ export default function StudentDashboard() {
                         <span className="w-8 h-8 rounded-lg bg-indigo-50 border border-indigo-200/80 flex items-center justify-center text-indigo-700 font-bold text-xs font-mono">
                           #{exp.experimentNo}
                         </span>
-                        <h3 className="text-sm sm:text-base font-bold text-slate-900">{exp.title}</h3>
+                        <h3 className="text-sm sm:text-base font-bold text-slate-900">Experiment {exp.experimentNo}</h3>
                       </div>
+                      <span className="px-2.5 py-1 bg-slate-100 text-slate-600 rounded-lg text-[11px] font-semibold">
+                        Practical #{exp.experimentNo}
+                      </span>
                     </div>
 
-                    <p className="text-xs text-slate-600 leading-relaxed">{exp.description}</p>
+                    <p className="text-xs text-slate-400 italic">
+                      Click &quot;Open Practical&quot; to review the complete examination problem statement, specifications, and test cases.
+                    </p>
 
                     <div className="pt-2 flex items-center justify-between">
                       <span className="text-[11px] text-slate-500 font-medium">
-                        {exp.questions?.length || 0} Graded Challenges
+                        {exp.questions?.length || 1} Problem Challenge
                       </span>
                       <button
                         onClick={() => handleOpenExperimentWorkspace(exp)}
