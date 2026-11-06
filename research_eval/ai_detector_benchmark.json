@@ -1,0 +1,93 @@
+{
+  "H1_QuickC_WhileLoop": {
+    "aiLikelihood": 8,
+    "riskLevel": "LOW",
+    "indicators": [
+      "Natural variable naming and human-paced coding signatures"
+    ],
+    "verdict": "Code exhibits authentic human-student authoring style."
+  },
+  "H2_SimplePython_Even": {
+    "aiLikelihood": 8,
+    "riskLevel": "LOW",
+    "indicators": [
+      "Natural variable naming and human-paced coding signatures"
+    ],
+    "verdict": "Code exhibits authentic human-student authoring style."
+  },
+  "H3_MessyCPP_OperatorOverload": {
+    "aiLikelihood": 8,
+    "riskLevel": "LOW",
+    "indicators": [
+      "Natural variable naming and human-paced coding signatures"
+    ],
+    "verdict": "Code exhibits authentic human-student authoring style."
+  },
+  "H4_Human_ArrayHighestEven": {
+    "aiLikelihood": 8,
+    "riskLevel": "LOW",
+    "indicators": [
+      "Natural variable naming and human-paced coding signatures"
+    ],
+    "verdict": "Code exhibits authentic human-student authoring style."
+  },
+  "H5_Human_VowelConsonant": {
+    "aiLikelihood": 8,
+    "riskLevel": "LOW",
+    "indicators": [
+      "Flawless uniform indentation and bracket structuring"
+    ],
+    "verdict": "Code exhibits authentic human-student authoring style."
+  },
+  "AI1_ChatGPT_ArraySum": {
+    "aiLikelihood": 92,
+    "riskLevel": "HIGH",
+    "indicators": [
+      "Big-O / algorithmic complexity annotations",
+      "Step-by-step explanatory commentary",
+      "Formal docstring documentation (@param/@return)",
+      "High comment-to-code ratio (30%)",
+      "High density of standard LLM variable naming conventions (current, temp, result, buffer)",
+      "Defensive memory/NULL guard clauses typical of LLM code synthesis"
+    ],
+    "verdict": "High probability of synthetic AI generation (ChatGPT / Copilot / Claude patterns detected)."
+  },
+  "AI2_Copilot_Fibonacci": {
+    "aiLikelihood": 72,
+    "riskLevel": "HIGH",
+    "indicators": [
+      "Big-O / algorithmic complexity annotations",
+      "Textbook code segmentation comments",
+      "Step-by-step explanatory commentary",
+      "High comment-to-code ratio (22%)"
+    ],
+    "verdict": "High probability of synthetic AI generation (ChatGPT / Copilot / Claude patterns detected)."
+  },
+  "AI3_Claude_BinarySearch": {
+    "aiLikelihood": 62,
+    "riskLevel": "HIGH",
+    "indicators": [
+      "Step-by-step explanatory commentary",
+      "Formal docstring documentation (@param/@return)",
+      "High comment-to-code ratio (31%)",
+      "High density of standard LLM variable naming conventions (current, temp, result, isValid)"
+    ],
+    "verdict": "High probability of synthetic AI generation (ChatGPT / Copilot / Claude patterns detected)."
+  },
+  "AI4_GPT4_PreambleResidue": {
+    "aiLikelihood": 18,
+    "riskLevel": "LOW",
+    "indicators": [
+      "Conversational LLM response preamble residue"
+    ],
+    "verdict": "Code exhibits authentic human-student authoring style."
+  },
+  "AI5_OverCommented_Python": {
+    "aiLikelihood": 26,
+    "riskLevel": "LOW",
+    "indicators": [
+      "Big-O / algorithmic complexity annotations"
+    ],
+    "verdict": "Code exhibits authentic human-student authoring style."
+  }
+}

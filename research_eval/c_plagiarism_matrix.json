@@ -1,0 +1,122 @@
+{
+  "S1_Original": {
+    "S1_Original": 100,
+    "S2_RenamedVars": 100,
+    "S3_CommentsChanged": 100,
+    "S4_StatementsReordered": 93,
+    "S5_ForToWhile": 84,
+    "S6_Recursive": 66,
+    "S7_DifferentProgram": 54,
+    "S8_AI_HeavilyCommented": 91,
+    "Indep1_PointerApproach": 61,
+    "Indep2_PureFunctional": 51
+  },
+  "S2_RenamedVars": {
+    "S1_Original": 100,
+    "S2_RenamedVars": 100,
+    "S3_CommentsChanged": 100,
+    "S4_StatementsReordered": 93,
+    "S5_ForToWhile": 84,
+    "S6_Recursive": 66,
+    "S7_DifferentProgram": 54,
+    "S8_AI_HeavilyCommented": 91,
+    "Indep1_PointerApproach": 61,
+    "Indep2_PureFunctional": 51
+  },
+  "S3_CommentsChanged": {
+    "S1_Original": 100,
+    "S2_RenamedVars": 100,
+    "S3_CommentsChanged": 100,
+    "S4_StatementsReordered": 93,
+    "S5_ForToWhile": 84,
+    "S6_Recursive": 66,
+    "S7_DifferentProgram": 54,
+    "S8_AI_HeavilyCommented": 91,
+    "Indep1_PointerApproach": 61,
+    "Indep2_PureFunctional": 51
+  },
+  "S4_StatementsReordered": {
+    "S1_Original": 93,
+    "S2_RenamedVars": 93,
+    "S3_CommentsChanged": 93,
+    "S4_StatementsReordered": 100,
+    "S5_ForToWhile": 78,
+    "S6_Recursive": 62,
+    "S7_DifferentProgram": 56,
+    "S8_AI_HeavilyCommented": 85,
+    "Indep1_PointerApproach": 57,
+    "Indep2_PureFunctional": 52
+  },
+  "S5_ForToWhile": {
+    "S1_Original": 84,
+    "S2_RenamedVars": 84,
+    "S3_CommentsChanged": 84,
+    "S4_StatementsReordered": 78,
+    "S5_ForToWhile": 100,
+    "S6_Recursive": 64,
+    "S7_DifferentProgram": 60,
+    "S8_AI_HeavilyCommented": 77,
+    "Indep1_PointerApproach": 60,
+    "Indep2_PureFunctional": 44
+  },
+  "S6_Recursive": {
+    "S1_Original": 66,
+    "S2_RenamedVars": 66,
+    "S3_CommentsChanged": 66,
+    "S4_StatementsReordered": 62,
+    "S5_ForToWhile": 64,
+    "S6_Recursive": 100,
+    "S7_DifferentProgram": 45,
+    "S8_AI_HeavilyCommented": 64,
+    "Indep1_PointerApproach": 46,
+    "Indep2_PureFunctional": 44
+  },
+  "S7_DifferentProgram": {
+    "S1_Original": 54,
+    "S2_RenamedVars": 54,
+    "S3_CommentsChanged": 54,
+    "S4_StatementsReordered": 56,
+    "S5_ForToWhile": 60,
+    "S6_Recursive": 45,
+    "S7_DifferentProgram": 100,
+    "S8_AI_HeavilyCommented": 50,
+    "Indep1_PointerApproach": 45,
+    "Indep2_PureFunctional": 35
+  },
+  "S8_AI_HeavilyCommented": {
+    "S1_Original": 91,
+    "S2_RenamedVars": 91,
+    "S3_CommentsChanged": 91,
+    "S4_StatementsReordered": 85,
+    "S5_ForToWhile": 77,
+    "S6_Recursive": 64,
+    "S7_DifferentProgram": 50,
+    "S8_AI_HeavilyCommented": 100,
+    "Indep1_PointerApproach": 56,
+    "Indep2_PureFunctional": 56
+  },
+  "Indep1_PointerApproach": {
+    "S1_Original": 61,
+    "S2_RenamedVars": 61,
+    "S3_CommentsChanged": 61,
+    "S4_StatementsReordered": 57,
+    "S5_ForToWhile": 60,
+    "S6_Recursive": 46,
+    "S7_DifferentProgram": 45,
+    "S8_AI_HeavilyCommented": 56,
+    "Indep1_PointerApproach": 100,
+    "Indep2_PureFunctional": 50
+  },
+  "Indep2_PureFunctional": {
+    "S1_Original": 51,
+    "S2_RenamedVars": 51,
+    "S3_CommentsChanged": 51,
+    "S4_StatementsReordered": 52,
+    "S5_ForToWhile": 44,
+    "S6_Recursive": 44,
+    "S7_DifferentProgram": 35,
+    "S8_AI_HeavilyCommented": 56,
+    "Indep1_PointerApproach": 50,
+    "Indep2_PureFunctional": 100
+  }
+}

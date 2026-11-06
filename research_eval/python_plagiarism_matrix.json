@@ -1,0 +1,122 @@
+{
+  "S1_Original": {
+    "S1_Original": 100,
+    "S2_RenamedVars": 100,
+    "S3_CommentsChanged": 100,
+    "S4_StatementsReordered": 71,
+    "S5_ForToWhile": 62,
+    "S6_Recursive": 54,
+    "S7_DifferentProgram": 46,
+    "S8_AI_HeavilyCommented": 59,
+    "Indep1_BuiltinSum": 38,
+    "Indep2_ReduceLambda": 54
+  },
+  "S2_RenamedVars": {
+    "S1_Original": 100,
+    "S2_RenamedVars": 100,
+    "S3_CommentsChanged": 100,
+    "S4_StatementsReordered": 71,
+    "S5_ForToWhile": 62,
+    "S6_Recursive": 54,
+    "S7_DifferentProgram": 46,
+    "S8_AI_HeavilyCommented": 59,
+    "Indep1_BuiltinSum": 38,
+    "Indep2_ReduceLambda": 54
+  },
+  "S3_CommentsChanged": {
+    "S1_Original": 100,
+    "S2_RenamedVars": 100,
+    "S3_CommentsChanged": 100,
+    "S4_StatementsReordered": 71,
+    "S5_ForToWhile": 62,
+    "S6_Recursive": 54,
+    "S7_DifferentProgram": 46,
+    "S8_AI_HeavilyCommented": 59,
+    "Indep1_BuiltinSum": 38,
+    "Indep2_ReduceLambda": 54
+  },
+  "S4_StatementsReordered": {
+    "S1_Original": 71,
+    "S2_RenamedVars": 71,
+    "S3_CommentsChanged": 71,
+    "S4_StatementsReordered": 100,
+    "S5_ForToWhile": 78,
+    "S6_Recursive": 47,
+    "S7_DifferentProgram": 33,
+    "S8_AI_HeavilyCommented": 46,
+    "Indep1_BuiltinSum": 31,
+    "Indep2_ReduceLambda": 44
+  },
+  "S5_ForToWhile": {
+    "S1_Original": 62,
+    "S2_RenamedVars": 62,
+    "S3_CommentsChanged": 62,
+    "S4_StatementsReordered": 78,
+    "S5_ForToWhile": 100,
+    "S6_Recursive": 45,
+    "S7_DifferentProgram": 37,
+    "S8_AI_HeavilyCommented": 42,
+    "Indep1_BuiltinSum": 28,
+    "Indep2_ReduceLambda": 40
+  },
+  "S6_Recursive": {
+    "S1_Original": 54,
+    "S2_RenamedVars": 54,
+    "S3_CommentsChanged": 54,
+    "S4_StatementsReordered": 47,
+    "S5_ForToWhile": 45,
+    "S6_Recursive": 100,
+    "S7_DifferentProgram": 27,
+    "S8_AI_HeavilyCommented": 37,
+    "Indep1_BuiltinSum": 29,
+    "Indep2_ReduceLambda": 43
+  },
+  "S7_DifferentProgram": {
+    "S1_Original": 46,
+    "S2_RenamedVars": 46,
+    "S3_CommentsChanged": 46,
+    "S4_StatementsReordered": 33,
+    "S5_ForToWhile": 37,
+    "S6_Recursive": 27,
+    "S7_DifferentProgram": 100,
+    "S8_AI_HeavilyCommented": 32,
+    "Indep1_BuiltinSum": 17,
+    "Indep2_ReduceLambda": 29
+  },
+  "S8_AI_HeavilyCommented": {
+    "S1_Original": 59,
+    "S2_RenamedVars": 59,
+    "S3_CommentsChanged": 59,
+    "S4_StatementsReordered": 46,
+    "S5_ForToWhile": 42,
+    "S6_Recursive": 37,
+    "S7_DifferentProgram": 32,
+    "S8_AI_HeavilyCommented": 100,
+    "Indep1_BuiltinSum": 23,
+    "Indep2_ReduceLambda": 40
+  },
+  "Indep1_BuiltinSum": {
+    "S1_Original": 38,
+    "S2_RenamedVars": 38,
+    "S3_CommentsChanged": 38,
+    "S4_StatementsReordered": 31,
+    "S5_ForToWhile": 28,
+    "S6_Recursive": 29,
+    "S7_DifferentProgram": 17,
+    "S8_AI_HeavilyCommented": 23,
+    "Indep1_BuiltinSum": 100,
+    "Indep2_ReduceLambda": 29
+  },
+  "Indep2_ReduceLambda": {
+    "S1_Original": 54,
+    "S2_RenamedVars": 54,
+    "S3_CommentsChanged": 54,
+    "S4_StatementsReordered": 44,
+    "S5_ForToWhile": 40,
+    "S6_Recursive": 43,
+    "S7_DifferentProgram": 29,
+    "S8_AI_HeavilyCommented": 40,
+    "Indep1_BuiltinSum": 29,
+    "Indep2_ReduceLambda": 100
+  }
+}

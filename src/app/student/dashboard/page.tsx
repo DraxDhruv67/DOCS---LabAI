@@ -555,7 +555,7 @@ export default function StudentDashboard() {
   // DEDICATED FULLSCREEN LEETCODE-STYLE IDE WORKSPACE
   if (selectedExperiment) {
     const currentLevelIdx = questions.findIndex((q) => q.id === activeQuestion?.id);
-    const isCurrentUnlocked = true; // All questions/levels accessible freely in any order
+    const isCurrentUnlocked = currentLevelIdx <= 0 || (currentLevelIdx > 0 && passedQuestions.has(questions[currentLevelIdx - 1]?.id));
     const nextQuestion = currentLevelIdx >= 0 && currentLevelIdx + 1 < questions.length ? questions[currentLevelIdx + 1] : null;
     const passedCount = questions.filter((q) => passedQuestions.has(q.id)).length;
 
@@ -666,15 +666,17 @@ export default function StudentDashboard() {
             </div>
           </div>
 
-          {/* Stepper pills - all unlocked so student can switch freely between sub-questions / levels */}
+          {/* Stepper pills */}
           <div className="hidden md:flex items-center gap-1.5 bg-slate-900/80 p-1 rounded-xl border border-slate-800">
             {questions.map((q, idx) => {
+              const isUnlocked = idx <= 0 || passedQuestions.has(questions[idx - 1]?.id);
               const isPassed = passedQuestions.has(q.id);
               const isActive = q.id === activeQuestion?.id;
 
               return (
                 <button
                   key={q.id}
+                  disabled={!isUnlocked}
                   onClick={() => {
                     setActiveQuestion(q);
                     setExecResult(null);
@@ -684,11 +686,12 @@ export default function StudentDashboard() {
                       ? 'bg-indigo-600 text-white font-bold shadow-xs'
                       : isPassed
                       ? 'bg-emerald-950/60 border border-emerald-700/60 text-emerald-300'
-                      : 'text-slate-300 hover:bg-slate-800'
+                      : isUnlocked
+                      ? 'text-slate-300 hover:bg-slate-800'
+                      : 'text-slate-600 opacity-50 cursor-not-allowed'
                   }`}
-                  title={q.title}
                 >
-                  {isPassed ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" /> : null}
+                  {isPassed ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" /> : !isUnlocked ? <Lock className="w-3 h-3" /> : null}
                   <span>L{idx + 1}</span>
                 </button>
               );
@@ -731,7 +734,7 @@ export default function StudentDashboard() {
 
             <button
               onClick={handleRunCode}
-              disabled={executing || isExamLocked}
+              disabled={executing || !isCurrentUnlocked || isExamLocked}
               className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 cursor-pointer"
             >
               {executing ? (
@@ -779,36 +782,6 @@ export default function StudentDashboard() {
               </span>
             </div>
 
-            {/* Sub-question selector pills if experiment has multiple levels */}
-            {questions.length > 1 && (
-              <div className="px-4 py-2 bg-slate-950/70 border-b border-slate-800 flex items-center gap-2 overflow-x-auto shrink-0">
-                <span className="text-[10px] uppercase font-bold text-slate-400 shrink-0">Parts:</span>
-                {questions.map((q, idx) => {
-                  const isActive = q.id === activeQuestion?.id;
-                  const isPassed = passedQuestions.has(q.id);
-                  return (
-                    <button
-                      key={q.id}
-                      onClick={() => {
-                        setActiveQuestion(q);
-                        setExecResult(null);
-                      }}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-semibold shrink-0 transition-all flex items-center gap-1.5 cursor-pointer ${
-                        isActive
-                          ? 'bg-indigo-600 text-white shadow-xs font-bold'
-                          : isPassed
-                          ? 'bg-emerald-950/60 border border-emerald-700/60 text-emerald-300'
-                          : 'bg-slate-900 border border-slate-800 text-slate-300 hover:bg-slate-800'
-                      }`}
-                    >
-                      {isPassed && <CheckCircle2 className="w-3 h-3 text-emerald-400" />}
-                      <span>Part {idx + 1}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-
             <div className="flex-1 overflow-y-auto p-5 space-y-5 text-xs text-slate-300 leading-relaxed dark-scroll">
               <div className="whitespace-pre-wrap">{activeQuestion?.description}</div>
 
@@ -850,7 +823,7 @@ export default function StudentDashboard() {
             <div className="flex-1 bg-[#090d16] p-2 overflow-hidden flex flex-col">
               <textarea
                 value={code}
-                disabled={isExamLocked}
+                disabled={!isCurrentUnlocked || isExamLocked}
                 onPaste={handlePasteInEditor}
                 onChange={(e) => setCode(e.target.value)}
                 placeholder={isExamLocked ? "Workspace locked due to academic integrity violation (tab switch limit exceeded)." : "Write your solution here..."}
@@ -1132,9 +1105,7 @@ export default function StudentDashboard() {
 
                     <div className="pt-2 flex items-center justify-between">
                       <span className="text-[11px] text-slate-500 font-medium">
-                        {(exp.questions?.length || 1) > 1
-                          ? `${exp.questions.length} Sub-question Levels`
-                          : '1 Graded Challenge'}
+                        {exp.questions?.length || 1} Problem Challenge
                       </span>
                       <button
                         onClick={() => handleOpenExperimentWorkspace(exp)}

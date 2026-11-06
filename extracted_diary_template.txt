@@ -1,0 +1,379 @@
+D.Y. PATIL COLLEGE OF ENGINEERING & TECHNOLOGY, KOLHAPUR
+(An Autonomous Institute)
+DEPARTMENT OF CSE (DATA SCIENCE)
+ACADEMIC YEAR 2026-27
+PROJECT DIARY
+--- TABLE START ---
+Group No:
+Roll No. | Unique ID | Name of the Student
+ |  | 
+ |  | 
+ |  | 
+ |  | 
+ |  | 
+Name of the Guide: | 
+Title of the Project: | 
+Category: | 
+--- TABLE END ---
+Project Guide    Project Coordinators                           HOD
+Vision & Mission of the Institute
+Vision:
+“To become a leading Institute in producing high quality technical professionals for Nation
+Building.”
+Mission:
+• To nurture the students with high quality education.
+• To promote creativity, excellence and discipline.
+• To explore career opportunities for the students.
+• To enhance industry-institute interaction and research activities.
+• To create social and environmental awareness.
+Vision & Mission of the Department
+Vision:
+“To impart quality education among students which instils application of technical skills for problem solving in the domain of data science with a pivotal focus to prepare them for the industry, research and societal needs.”
+Mission:
+To impart quality education that goes beyond theoretical knowledge, equipping students with practical, hands-on technical skills in data science.
+To nurture problem-solving abilities and critical thinking in the era of data analytics with cutting edge tools and techniques.
+To study and implement data intensive system which strengthens socio-economic aspects and solves multidisciplinary problems.
+Instructions to Students
+All the B. Tech students shall note following important points while executing the Project work:
+The project diary shall be updated once in a week while you meet your guide.
+The records of the various discussions, decisions shall be recorded in the diary.
+The schedule of the reviews conveyed to you shall be strictly followed.
+The suggestions or corrections given by the review panel committee shall be recorded (on the review form attached), incorporated and demonstrated in the consecutive review.
+The signatures at appropriate places in the attached format shall be taken on scheduled dates only.
+Project Group Details
+--- TABLE START ---
+Roll No. | Name of the Student | Email ID | Mobile No.
+ |  |  | 
+ |  |  | 
+ |  |  | 
+ |  |  | 
+ |  |  | 
+Name of the Guide | 
+Email ID | 
+Contact No. / Mobile No. | 
+Sponsoring Organization (If applicable) | 
+Address: | 
+--- TABLE END ---
+Semester-I
+Project Course Objectives and Learning Outcomes
+Course Objectives
+To apply the knowledge and skills acquired throughout the program to solve real-world problems through a major project.
+To analyze, design, develop, and evaluate innovative and efficient data-driven solutions using modern tools and software engineering practices.
+To develop project management, teamwork, communication, and leadership skills required for successful project execution.
+To apply research methodology and ethical practices while planning, implementing, and documenting the project.
+To enhance problem-solving, critical thinking, and technical competence for professional careers and higher studies.
+Course Outcomes (COs)
+Upon successful completion of this course, the students will be able to:
+--- TABLE START ---
+CO1 | Apply Data Science concepts, algorithms, tools, and software engineering practices to develop a solution for a real-world problem
+CO2 | Analyze problem requirements, datasets, and system constraints to identify appropriate methodologies and design strategies for the project.
+CO3 | Apply project management principles, research methodologies, and ethical practices during the planning and execution of the project.
+CO4 | Evaluate the performance, accuracy, scalability, and reliability of the developed Data Science solution using suitable metrics and validation techniques.
+CO5 | Design and develop an innovative, robust, and efficient Data Science application by integrating appropriate technologies, frameworks, and tools.
+CO 6 | Produce comprehensive technical documentation and effectively present, demonstrate, and defend the project outcomes to diverse stakeholders.
+--- TABLE END ---
+Marks Distribution
+Distribution of marks out of 150 for the Project = ISE (75) + ESE-POE (75)
+ISE(75) = Topic Finalization Presentation(15) + Synopsis Presentation(15) + Mid-term Presentation (15) + End-Term Presentation(15) + Continuous Assessment(15)
+ESE-POE: External Project Exam = 75 Marks
+Guidelines for Project Work
+The project work is to be carried out in First semesters of Final Year CSE (Data Science). The project should be undertaken preferably by group of 3-5 students who will jointly work and implement the project in the two semesters.
+The group will select a project with the approval of the Guide and submit the Name of the project with a synopsis of the proposed work.
+Students should maintain a project work in given dairy containing weekly progress of the project.
+The group is expected to complete detailed system design, analysis, data flow design, procurement of hardware and/or software, implementation of a, most modules of the proposed work as a part of the term work submission in the form of a joint report.
+The term work assessment will be done jointly by expert panel appointed by Head of the department.
+Students have to complete the 50% project work in the Mid semester. (September)
+Project evaluation is based on the continuous basis by the project guide and evaluation by expert panel members.
+The oral examination will be conducted by an internal and external examiner.
+Note:
+Project work should be continually evaluated based on the contributions of the group members, originality of the work, innovations brought in, research and developmental efforts, depth and applicability, etc.
+Mid-term and End- term evaluations should be done, which includes presentations and demos of the work done in front of panel.
+Project Topic Finalization Presentation (Presentation 1)
+--- TABLE START ---
+Project Group No. | Date:
+Roll Numbers:
+--- TABLE END ---
+Project Topic 1:
+Title:
+Idea:
+Project Topic 2:
+Title:
+Idea:
+Project Topic 3:
+Title:
+Idea:
+Final Topic Selected:
+Name & Signature of Panel Members:
+1.
+2.
+3.
+4.
+Project Synopsis Presentation (Presentation 2)
+--- TABLE START ---
+Project Group No. | Date:
+Roll Numbers:
+--- TABLE END ---
+Project Topic Name:
+Suggestions:
+Synopsis Submission Date:
+Actual Submitted Date:
+Name & Signature of the Project Guide:
+Name & Signature of Panel Members:
+1.
+2.
+3.
+4.
+Weekly Progress Report
+--- TABLE START ---
+Month: | Week No. | Date:
+Work Done: | Roll No | Sign
+ |  | 
+ |  | 
+ |  | 
+ |  | 
+ |  | 
+ |  | 
+Discussion Points:
+Remarks:
+Project Guide Sign with Date:
+--- TABLE END ---
+Weekly Progress Report
+--- TABLE START ---
+Month: | Week No. | Date:
+Work Done: | Roll No | Sign
+ |  | 
+ |  | 
+ |  | 
+ |  | 
+ |  | 
+ |  | 
+Discussion Points:
+Remarks:
+Project Guide Sign with Date:
+--- TABLE END ---
+Weekly Progress Report
+--- TABLE START ---
+Month: | Week No. | Date:
+Work Done: | Roll No | Sign
+ |  | 
+ |  | 
+ |  | 
+ |  | 
+ |  | 
+ |  | 
+Discussion Points:
+Remarks:
+Project Guide Sign with Date:
+--- TABLE END ---
+Weekly Progress Report
+--- TABLE START ---
+Month: | Week No. | Date:
+Work Done: | Roll No | Sign
+ |  | 
+ |  | 
+ |  | 
+ |  | 
+ |  | 
+ |  | 
+Discussion Points:
+Remarks:
+Project Guide Sign with Date:
+--- TABLE END ---
+Weekly Progress Report
+--- TABLE START ---
+Month: | Week No. | Date:
+Work Done: | Roll No | Sign
+ |  | 
+ |  | 
+ |  | 
+ |  | 
+ |  | 
+ |  | 
+Discussion Points:
+Remarks:
+Project Guide Sign with Date:
+--- TABLE END ---
+Weekly Progress Report
+--- TABLE START ---
+Month: | Week No. | Date:
+Work Done: | Roll No | Sign
+ |  | 
+ |  | 
+ |  | 
+ |  | 
+ |  | 
+ |  | 
+Discussion Points:
+Remarks:
+Project Guide Sign with Date:
+--- TABLE END ---
+Weekly Progress Report
+--- TABLE START ---
+Month: | Week No. | Date:
+Work Done: | Roll No | Sign
+ |  | 
+ |  | 
+ |  | 
+ |  | 
+ |  | 
+ |  | 
+Discussion Points:
+Remarks:
+Project Guide Sign with Date:
+--- TABLE END ---
+Weekly Progress Report
+--- TABLE START ---
+Month: | Week No. | Date:
+Work Done: | Roll No | Sign
+ |  | 
+ |  | 
+ |  | 
+ |  | 
+ |  | 
+ |  | 
+Discussion Points:
+Remarks:
+Project Guide Sign with Date:
+--- TABLE END ---
+Weekly Progress Report
+--- TABLE START ---
+Month: | Week No. | Date:
+Work Done: | Roll No | Sign
+ |  | 
+ |  | 
+ |  | 
+ |  | 
+ |  | 
+ |  | 
+Discussion Points:
+Remarks:
+Project Guide Sign with Date:
+--- TABLE END ---
+Weekly Progress Report
+--- TABLE START ---
+Month: | Week No. | Date:
+Work Done: | Roll No | Sign
+ |  | 
+ |  | 
+ |  | 
+ |  | 
+ |  | 
+ |  | 
+Discussion Points:
+Remarks:
+Project Guide Sign with Date:
+--- TABLE END ---
+Weekly Progress Report
+--- TABLE START ---
+Month: | Week No. | Date:
+Work Done: | Roll No | Sign
+ |  | 
+ |  | 
+ |  | 
+ |  | 
+ |  | 
+ |  | 
+Discussion Points:
+Remarks:
+Project Guide Sign with Date:
+--- TABLE END ---
+Weekly Progress Report
+--- TABLE START ---
+Month: | Week No. | Date:
+Work Done: | Roll No | Sign
+ |  | 
+ |  | 
+ |  | 
+ |  | 
+ |  | 
+ |  | 
+Discussion Points:
+Remarks:
+Project Guide Sign with Date:
+--- TABLE END ---
+Mid Term Presentation (Presentation 3)
+--- TABLE START ---
+Project Group No. | Date:
+Roll Numbers:
+--- TABLE END ---
+Project Topic Name:
+Work Done:
+Quality of Work Done: Excellent / Good / Satisfactory / Unsatisfactory
+Panel’s Recommendations:
+Name & Signature of the Project Guide:
+Name & Signature of Panel Members:
+1.
+2.
+3.
+4.
+End Semester Presentation (Presentation 4)
+--- TABLE START ---
+Project Group No. | Date:
+Roll Numbers:
+--- TABLE END ---
+Project Topic Name:
+Work Done:
+Quality of Work Done: Excellent / Good / Satisfactory / Unsatisfactory
+Panel’s Recommendations:
+Name & Signature of the Project Guide:
+Name & Signature of Panel Members:
+1.
+2.
+3.
+4.
+Presentation 5
+--- TABLE START ---
+Project Group No. | Date:
+Roll Numbers:
+--- TABLE END ---
+Project Topic Name:
+Work Done:
+Quality of Work Done: Excellent / Good / Satisfactory / Unsatisfactory
+Panel’s Recommendations:
+Name & Signature of the Project Guide:
+Name & Signature of Panel Members:
+1.
+2.
+3.
+4.
+Mid Semester Presentation (Presentation 6)
+--- TABLE START ---
+Project Group No. | Date:
+Roll Numbers:
+--- TABLE END ---
+Project Topic Name:
+Work Done:
+Quality of Work Done: Excellent / Good / Satisfactory / Unsatisfactory
+Panel’s Recommendations:
+Name & Signature of the Project Guide:
+Name & Signature of Panel Members:
+1.
+2.
+3.
+4.
+End Semester Presentation (Presentation 7)
+--- TABLE START ---
+Project Group No. | Date:
+Roll Numbers:
+--- TABLE END ---
+Project Topic Name:
+Work Done:
+Quality of Work Done: Excellent / Good / Satisfactory / Unsatisfactory
+Panel’s Recommendations:
+Name & Signature of the Project Guide:
+Name & Signature of Panel Members:
+1.
+2.
+3.
+4.
+List of Publications/ IPRs/ Project Competitions
+Participated in Project Competitions:
+1.
+2.
+Research Papers Published: National/ International Journal / Conference
+(Title of the paper, name of the journal, volume number, issue number, page number, year of publication)
+1.
+2.
+3.
+IPRs: Copyright/Patent Filed
+Project Guide    Project Coordinators                           HOD

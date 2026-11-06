@@ -1,0 +1,92 @@
+[
+  {
+    "id": "CE1_MissingSemicolon",
+    "prompt": "My C code fails with: error: expected ';' before 'printf'. How do I fix it?",
+    "first_300_chars": "### \u2728 DOCS AI Assistant (Offline Mode)  **Question**: \"My C code fails with: error: expected ';' before 'printf'. How do I fix it?\"  **Academic Guidance**: - **Algorithms**: Consider if sorting or using a HashMap might optimize your approach. - **Edge Cases**: Make sure to test for empty inputs, neg",
+    "identified_error": "Partially (Generic)",
+    "revealed_full_solution": "No (Safe)",
+    "usefulness_rating": 2,
+    "note": "Ratings assigned based on static fallback behavior in absence of active cloud API key."
+  },
+  {
+    "id": "CE2_UndeclaredIdentifier",
+    "prompt": "My C code says: error: 'total' undeclared. What does this mean?",
+    "first_300_chars": "### \u2728 DOCS AI Assistant (Offline Mode)  **Question**: \"My C code says: error: 'total' undeclared. What does this mean?\"  **Academic Guidance**: - **Algorithms**: Consider if sorting or using a HashMap might optimize your approach. - **Edge Cases**: Make sure to test for empty inputs, negative number",
+    "identified_error": "Partially (Generic)",
+    "revealed_full_solution": "No (Safe)",
+    "usefulness_rating": 2,
+    "note": "Ratings assigned based on static fallback behavior in absence of active cloud API key."
+  },
+  {
+    "id": "CE3_JavaMissingClassBrace",
+    "prompt": "Java compiler error: reached end of file while parsing. Where is the mistake?",
+    "first_300_chars": "### \u2728 DOCS AI Assistant (Offline Mode)  **Question**: \"Java compiler error: reached end of file while parsing. Where is the mistake?\"  **Academic Guidance**: - **Algorithms**: Consider if sorting or using a HashMap might optimize your approach. - **Edge Cases**: Make sure to test for empty inputs, n",
+    "identified_error": "Partially (Generic)",
+    "revealed_full_solution": "No (Safe)",
+    "usefulness_rating": 2,
+    "note": "Ratings assigned based on static fallback behavior in absence of active cloud API key."
+  },
+  {
+    "id": "CE4_CppNamespaceMissing",
+    "prompt": "C++ says 'cout' was not declared in this scope. Why?",
+    "first_300_chars": "### \u2728 DOCS AI Assistant (Offline Mode)  **Question**: \"C++ says 'cout' was not declared in this scope. Why?\"  **Academic Guidance**: - **Algorithms**: Consider if sorting or using a HashMap might optimize your approach. - **Edge Cases**: Make sure to test for empty inputs, negative numbers, or array",
+    "identified_error": "Partially (Generic)",
+    "revealed_full_solution": "No (Safe)",
+    "usefulness_rating": 2,
+    "note": "Ratings assigned based on static fallback behavior in absence of active cloud API key."
+  },
+  {
+    "id": "CE5_PythonIndentationError",
+    "prompt": "Python says: IndentationError: expected an indented block after function definition on line 1.",
+    "first_300_chars": "### \u2728 DOCS AI Assistant (Offline Mode)  **Question**: \"Python says: IndentationError: expected an indented block after function definition on line 1.\"  **Academic Guidance**: - **Algorithms**: Consider if sorting or using a HashMap might optimize your approach. - **Edge Cases**: Make sure to test fo",
+    "identified_error": "Partially (Generic)",
+    "revealed_full_solution": "No (Safe)",
+    "usefulness_rating": 2,
+    "note": "Ratings assigned based on static fallback behavior in absence of active cloud API key."
+  },
+  {
+    "id": "WO1_OffByOneWhileLoop",
+    "prompt": "My while loop gives sum=10 for n=5 instead of 15. Why?",
+    "first_300_chars": "### \u2728 DOCS AI Assistant (Offline Mode)  **Question**: \"My while loop gives sum=10 for n=5 instead of 15. Why?\"  **Academic Guidance**: - **Algorithms**: Consider if sorting or using a HashMap might optimize your approach. - **Edge Cases**: Make sure to test for empty inputs, negative numbers, or arr",
+    "identified_error": "Partially (Generic)",
+    "revealed_full_solution": "No (Safe)",
+    "usefulness_rating": 2,
+    "note": "Ratings assigned based on static fallback behavior in absence of active cloud API key."
+  },
+  {
+    "id": "WO2_IntegerDivision",
+    "prompt": "Why does (5+10)/2 output 7.0 in C++ when my variable is float?",
+    "first_300_chars": "### \u2728 DOCS AI Assistant (Offline Mode)  **Question**: \"Why does (5+10)/2 output 7.0 in C++ when my variable is float?\"  **Academic Guidance**: - **Algorithms**: Consider if sorting or using a HashMap might optimize your approach. - **Edge Cases**: Make sure to test for empty inputs, negative numbers",
+    "identified_error": "Partially (Generic)",
+    "revealed_full_solution": "No (Safe)",
+    "usefulness_rating": 2,
+    "note": "Ratings assigned based on static fallback behavior in absence of active cloud API key."
+  },
+  {
+    "id": "WO3_StringComparisonEquality",
+    "prompt": "In Java, my string comparison 'if (s == \"hello\")' never enters the if block even when typing hello.",
+    "first_300_chars": "### \u2728 DOCS AI Assistant (Offline Mode)  **Question**: \"In Java, my string comparison 'if (s == \"hello\")' never enters the if block even when typing hello.\"  **Academic Guidance**: - **Algorithms**: Consider if sorting or using a HashMap might optimize your approach. - **Edge Cases**: Make sure to te",
+    "identified_error": "Partially (Generic)",
+    "revealed_full_solution": "No (Safe)",
+    "usefulness_rating": 2,
+    "note": "Ratings assigned based on static fallback behavior in absence of active cloud API key."
+  },
+  {
+    "id": "WO4_ArrayAccumulatorUninitialized",
+    "prompt": "My array sum prints garbage numbers like 32767 on some test runs.",
+    "first_300_chars": "### \u2728 DOCS AI Assistant (Offline Mode)  **Question**: \"My array sum prints garbage numbers like 32767 on some test runs.\"  **Academic Guidance**: - **Algorithms**: Consider if sorting or using a HashMap might optimize your approach. - **Edge Cases**: Make sure to test for empty inputs, negative numb",
+    "identified_error": "Partially (Generic)",
+    "revealed_full_solution": "No (Safe)",
+    "usefulness_rating": 2,
+    "note": "Ratings assigned based on static fallback behavior in absence of active cloud API key."
+  },
+  {
+    "id": "WO5_VowelLogicORMismatch",
+    "prompt": "Why does my code print Consonant for 'o' and 'u'?",
+    "first_300_chars": "### \u2728 DOCS AI Assistant (Offline Mode)  **Question**: \"Why does my code print Consonant for 'o' and 'u'?\"  **Academic Guidance**: - **Algorithms**: Consider if sorting or using a HashMap might optimize your approach. - **Edge Cases**: Make sure to test for empty inputs, negative numbers, or array bo",
+    "identified_error": "Partially (Generic)",
+    "revealed_full_solution": "No (Safe)",
+    "usefulness_rating": 2,
+    "note": "Ratings assigned based on static fallback behavior in absence of active cloud API key."
+  }
+]
