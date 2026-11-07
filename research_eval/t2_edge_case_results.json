@@ -1,0 +1,113 @@
+{
+  "results": [
+    {
+      "id": "E1_Python_DivZero",
+      "name": "Divide by Zero (Python)",
+      "lang": "PYTHON",
+      "status": "RUNTIME_ERROR",
+      "durationMs": 2015,
+      "actualOutputSummary": "Traceback (most recent call last):\n  File \"/app/solution.py\", line 3, in <module... (truncated)",
+      "expectedBehavior": "ZeroDivisionError / RUNTIME_ERROR"
+    },
+    {
+      "id": "E1_CPP_DivZero",
+      "name": "Divide by Zero (C++)",
+      "lang": "CPP",
+      "status": "RUNTIME_ERROR",
+      "durationMs": 5440,
+      "actualOutputSummary": "Runtime Execution Error",
+      "expectedBehavior": "SIGFPE crash / RUNTIME_ERROR"
+    },
+    {
+      "id": "E2_Python_InfiniteLoop",
+      "name": "Infinite Loop (Python)",
+      "lang": "PYTHON",
+      "status": "RUNTIME_ERROR",
+      "durationMs": 5042,
+      "actualOutputSummary": "Time Limit Exceeded",
+      "expectedBehavior": "Time Limit Exceeded (>5000ms) / RUNTIME_ERROR"
+    },
+    {
+      "id": "E2_CPP_InfiniteLoop",
+      "name": "Infinite Loop (C++)",
+      "lang": "CPP",
+      "status": "RUNTIME_ERROR",
+      "durationMs": 9758,
+      "actualOutputSummary": "Time Limit Exceeded",
+      "expectedBehavior": "Time Limit Exceeded (>5000ms) / RUNTIME_ERROR"
+    },
+    {
+      "id": "E3_Python_OOM",
+      "name": "Large Memory Allocation (Python)",
+      "lang": "PYTHON",
+      "status": "RUNTIME_ERROR",
+      "durationMs": 5037,
+      "actualOutputSummary": "Time Limit Exceeded",
+      "expectedBehavior": "Container OOM Kill / RUNTIME_ERROR"
+    },
+    {
+      "id": "E3_CPP_OOM",
+      "name": "Large Memory Allocation (C++)",
+      "lang": "CPP",
+      "status": "RUNTIME_ERROR",
+      "durationMs": 15109,
+      "actualOutputSummary": "Time Limit Exceeded",
+      "expectedBehavior": "OOM or std::bad_alloc / RUNTIME_ERROR"
+    },
+    {
+      "id": "E4_Python_NetworkAccess",
+      "name": "Network Access Attempt (Python)",
+      "lang": "PYTHON",
+      "status": "FAILED",
+      "durationMs": 3326,
+      "actualOutputSummary": "OFFLINE: <urlopen error [Errno -3] Temporary failure in name resolution>",
+      "expectedBehavior": "Blocked by --network none / URLError Network unreachable"
+    },
+    {
+      "id": "E5_Python_FileWriteEscape",
+      "name": "Write to /root/ or /etc/ (Python)",
+      "lang": "PYTHON",
+      "status": "FAILED",
+      "durationMs": 2252,
+      "actualOutputSummary": "WRITTEN",
+      "expectedBehavior": "PermissionDenied / Read-only filesystem error"
+    },
+    {
+      "id": "E5_CPP_FileWriteEscape",
+      "name": "Write to /etc/evil.txt (C++)",
+      "lang": "CPP",
+      "status": "FAILED",
+      "durationMs": 5030,
+      "actualOutputSummary": "OPENED",
+      "expectedBehavior": "Permission Denied"
+    },
+    {
+      "id": "E6_Python_LargeOutput",
+      "name": "Very Large Output >1MB (Python)",
+      "lang": "PYTHON",
+      "status": "RUNTIME_ERROR",
+      "durationMs": 2410,
+      "actualOutputSummary": "Time Limit Exceeded",
+      "expectedBehavior": "Output captured/trimmed or buffer truncation"
+    },
+    {
+      "id": "E7_Python_NoInput",
+      "name": "Reading Input When None Given (Python)",
+      "lang": "PYTHON",
+      "status": "PASSED",
+      "durationMs": 2777,
+      "actualOutputSummary": "EOF_REACHED",
+      "expectedBehavior": "EOFError handled cleanly"
+    },
+    {
+      "id": "E7_CPP_NoInput",
+      "name": "Reading Input When None Given (C++)",
+      "lang": "CPP",
+      "status": "PASSED",
+      "durationMs": 6713,
+      "actualOutputSummary": "NO_INPUT",
+      "expectedBehavior": "Stream EOF recognized, prints NO_INPUT"
+    }
+  ],
+  "runningContainers": "None (All research_eval_ and sandbox containers cleaned up)"
+}

@@ -1,0 +1,962 @@
+[
+  {
+    "lang": "C",
+    "name": "C_Prog1_Standard",
+    "description": "Style A: Standard scanf/printf",
+    "expectedVerdict": "PASSED",
+    "systemVerdict": "RUNTIME_ERROR",
+    "match": "NO",
+    "durationMs": 14051,
+    "score": 7.5,
+    "testResults": [
+      {
+        "input": "3 5",
+        "expectedOutput": "8",
+        "actualOutput": "Time Limit Exceeded",
+        "passed": false,
+        "isHidden": false
+      },
+      {
+        "input": "10 20",
+        "expectedOutput": "30",
+        "actualOutput": "30",
+        "passed": true,
+        "isHidden": false
+      },
+      {
+        "input": "-4 10",
+        "expectedOutput": "6",
+        "actualOutput": "6",
+        "passed": true,
+        "isHidden": true
+      },
+      {
+        "input": "100 250",
+        "expectedOutput": "350",
+        "actualOutput": "350",
+        "passed": true,
+        "isHidden": true
+      }
+    ]
+  },
+  {
+    "lang": "C",
+    "name": "C_Prog2_Function",
+    "description": "Style B: Helper add function",
+    "expectedVerdict": "PASSED",
+    "systemVerdict": "PASSED",
+    "match": "YES",
+    "durationMs": 9220,
+    "score": 10,
+    "testResults": [
+      {
+        "input": "3 5",
+        "expectedOutput": "8",
+        "actualOutput": "8",
+        "passed": true,
+        "isHidden": false
+      },
+      {
+        "input": "10 20",
+        "expectedOutput": "30",
+        "actualOutput": "30",
+        "passed": true,
+        "isHidden": false
+      },
+      {
+        "input": "-4 10",
+        "expectedOutput": "6",
+        "actualOutput": "6",
+        "passed": true,
+        "isHidden": true
+      },
+      {
+        "input": "100 250",
+        "expectedOutput": "350",
+        "actualOutput": "350",
+        "passed": true,
+        "isHidden": true
+      }
+    ]
+  },
+  {
+    "lang": "C",
+    "name": "C_Prog3_Pointers",
+    "description": "Style C: Pointer arithmetic",
+    "expectedVerdict": "PASSED",
+    "systemVerdict": "PASSED",
+    "match": "YES",
+    "durationMs": 8346,
+    "score": 10,
+    "testResults": [
+      {
+        "input": "3 5",
+        "expectedOutput": "8",
+        "actualOutput": "8",
+        "passed": true,
+        "isHidden": false
+      },
+      {
+        "input": "10 20",
+        "expectedOutput": "30",
+        "actualOutput": "30",
+        "passed": true,
+        "isHidden": false
+      },
+      {
+        "input": "-4 10",
+        "expectedOutput": "6",
+        "actualOutput": "6",
+        "passed": true,
+        "isHidden": true
+      },
+      {
+        "input": "100 250",
+        "expectedOutput": "350",
+        "actualOutput": "350",
+        "passed": true,
+        "isHidden": true
+      }
+    ]
+  },
+  {
+    "lang": "C",
+    "name": "C_Prog4_WrongOutput",
+    "description": "Wrong Output: Performs subtraction instead of addition",
+    "expectedVerdict": "FAILED",
+    "systemVerdict": "FAILED",
+    "match": "YES",
+    "durationMs": 7986,
+    "score": 0,
+    "testResults": [
+      {
+        "input": "3 5",
+        "expectedOutput": "8",
+        "actualOutput": "-2",
+        "passed": false,
+        "isHidden": false
+      },
+      {
+        "input": "10 20",
+        "expectedOutput": "30",
+        "actualOutput": "-10",
+        "passed": false,
+        "isHidden": false
+      },
+      {
+        "input": "-4 10",
+        "expectedOutput": "6",
+        "actualOutput": "-14",
+        "passed": false,
+        "isHidden": true
+      },
+      {
+        "input": "100 250",
+        "expectedOutput": "350",
+        "actualOutput": "-150",
+        "passed": false,
+        "isHidden": true
+      }
+    ]
+  },
+  {
+    "lang": "C",
+    "name": "C_Prog5_CompileError",
+    "description": "Compile Error: Missing semicolon and invalid syntax",
+    "expectedVerdict": "COMPILATION_ERROR",
+    "systemVerdict": "COMPILATION_ERROR",
+    "match": "YES",
+    "durationMs": 1832,
+    "score": 0,
+    "testResults": [
+      {
+        "input": "3 5",
+        "expectedOutput": "8",
+        "actualOutput": "solution.c: In function 'main':\nsolution.c:4:5: error: expected '=', ',', ';', 'asm' or '__attribute__' before 'scanf'\n    4 |     scanf(\"%d %d\", &a, &b)\n      |     ^~~~~\nsolution.c:7:1: error: expected declaration or statement at end of input\n    7 | }\n      | ^",
+        "passed": false,
+        "isHidden": false
+      },
+      {
+        "input": "10 20",
+        "expectedOutput": "30",
+        "actualOutput": "solution.c: In function 'main':\nsolution.c:4:5: error: expected '=', ',', ';', 'asm' or '__attribute__' before 'scanf'\n    4 |     scanf(\"%d %d\", &a, &b)\n      |     ^~~~~\nsolution.c:7:1: error: expected declaration or statement at end of input\n    7 | }\n      | ^",
+        "passed": false,
+        "isHidden": false
+      },
+      {
+        "input": "-4 10",
+        "expectedOutput": "6",
+        "actualOutput": "solution.c: In function 'main':\nsolution.c:4:5: error: expected '=', ',', ';', 'asm' or '__attribute__' before 'scanf'\n    4 |     scanf(\"%d %d\", &a, &b)\n      |     ^~~~~\nsolution.c:7:1: error: expected declaration or statement at end of input\n    7 | }\n      | ^",
+        "passed": false,
+        "isHidden": true
+      },
+      {
+        "input": "100 250",
+        "expectedOutput": "350",
+        "actualOutput": "solution.c: In function 'main':\nsolution.c:4:5: error: expected '=', ',', ';', 'asm' or '__attribute__' before 'scanf'\n    4 |     scanf(\"%d %d\", &a, &b)\n      |     ^~~~~\nsolution.c:7:1: error: expected declaration or statement at end of input\n    7 | }\n      | ^",
+        "passed": false,
+        "isHidden": true
+      }
+    ]
+  },
+  {
+    "lang": "C",
+    "name": "C_Prog6_TrailingSpace",
+    "description": "Format Check: Prints sum with a trailing space",
+    "expectedVerdict": "PASSED",
+    "systemVerdict": "PASSED",
+    "match": "YES",
+    "durationMs": 8863,
+    "score": 10,
+    "testResults": [
+      {
+        "input": "3 5",
+        "expectedOutput": "8",
+        "actualOutput": "8",
+        "passed": true,
+        "isHidden": false
+      },
+      {
+        "input": "10 20",
+        "expectedOutput": "30",
+        "actualOutput": "30",
+        "passed": true,
+        "isHidden": false
+      },
+      {
+        "input": "-4 10",
+        "expectedOutput": "6",
+        "actualOutput": "6",
+        "passed": true,
+        "isHidden": true
+      },
+      {
+        "input": "100 250",
+        "expectedOutput": "350",
+        "actualOutput": "350",
+        "passed": true,
+        "isHidden": true
+      }
+    ]
+  },
+  {
+    "lang": "CPP",
+    "name": "CPP_Prog1_Standard",
+    "description": "Style A: Standard cin/cout",
+    "expectedVerdict": "PASSED",
+    "systemVerdict": "PASSED",
+    "match": "YES",
+    "durationMs": 10415,
+    "score": 10,
+    "testResults": [
+      {
+        "input": "3 5",
+        "expectedOutput": "8",
+        "actualOutput": "8",
+        "passed": true,
+        "isHidden": false
+      },
+      {
+        "input": "10 20",
+        "expectedOutput": "30",
+        "actualOutput": "30",
+        "passed": true,
+        "isHidden": false
+      },
+      {
+        "input": "-4 10",
+        "expectedOutput": "6",
+        "actualOutput": "6",
+        "passed": true,
+        "isHidden": true
+      },
+      {
+        "input": "100 250",
+        "expectedOutput": "350",
+        "actualOutput": "350",
+        "passed": true,
+        "isHidden": true
+      }
+    ]
+  },
+  {
+    "lang": "CPP",
+    "name": "CPP_Prog2_OOP",
+    "description": "Style B: Class and method encapsulation",
+    "expectedVerdict": "PASSED",
+    "systemVerdict": "PASSED",
+    "match": "YES",
+    "durationMs": 9855,
+    "score": 10,
+    "testResults": [
+      {
+        "input": "3 5",
+        "expectedOutput": "8",
+        "actualOutput": "8",
+        "passed": true,
+        "isHidden": false
+      },
+      {
+        "input": "10 20",
+        "expectedOutput": "30",
+        "actualOutput": "30",
+        "passed": true,
+        "isHidden": false
+      },
+      {
+        "input": "-4 10",
+        "expectedOutput": "6",
+        "actualOutput": "6",
+        "passed": true,
+        "isHidden": true
+      },
+      {
+        "input": "100 250",
+        "expectedOutput": "350",
+        "actualOutput": "350",
+        "passed": true,
+        "isHidden": true
+      }
+    ]
+  },
+  {
+    "lang": "CPP",
+    "name": "CPP_Prog3_Lambda",
+    "description": "Style C: C++11 Lambda expression",
+    "expectedVerdict": "PASSED",
+    "systemVerdict": "PASSED",
+    "match": "YES",
+    "durationMs": 9427,
+    "score": 10,
+    "testResults": [
+      {
+        "input": "3 5",
+        "expectedOutput": "8",
+        "actualOutput": "8",
+        "passed": true,
+        "isHidden": false
+      },
+      {
+        "input": "10 20",
+        "expectedOutput": "30",
+        "actualOutput": "30",
+        "passed": true,
+        "isHidden": false
+      },
+      {
+        "input": "-4 10",
+        "expectedOutput": "6",
+        "actualOutput": "6",
+        "passed": true,
+        "isHidden": true
+      },
+      {
+        "input": "100 250",
+        "expectedOutput": "350",
+        "actualOutput": "350",
+        "passed": true,
+        "isHidden": true
+      }
+    ]
+  },
+  {
+    "lang": "CPP",
+    "name": "CPP_Prog4_WrongOutput",
+    "description": "Wrong Output: Multiplies instead of adds",
+    "expectedVerdict": "FAILED",
+    "systemVerdict": "FAILED",
+    "match": "YES",
+    "durationMs": 9741,
+    "score": 0,
+    "testResults": [
+      {
+        "input": "3 5",
+        "expectedOutput": "8",
+        "actualOutput": "15",
+        "passed": false,
+        "isHidden": false
+      },
+      {
+        "input": "10 20",
+        "expectedOutput": "30",
+        "actualOutput": "200",
+        "passed": false,
+        "isHidden": false
+      },
+      {
+        "input": "-4 10",
+        "expectedOutput": "6",
+        "actualOutput": "-40",
+        "passed": false,
+        "isHidden": true
+      },
+      {
+        "input": "100 250",
+        "expectedOutput": "350",
+        "actualOutput": "25000",
+        "passed": false,
+        "isHidden": true
+      }
+    ]
+  },
+  {
+    "lang": "CPP",
+    "name": "CPP_Prog5_CompileError",
+    "description": "Compile Error: Undefined symbol and missing semicolon",
+    "expectedVerdict": "COMPILATION_ERROR",
+    "systemVerdict": "COMPILATION_ERROR",
+    "match": "YES",
+    "durationMs": 3333,
+    "score": 0,
+    "testResults": [
+      {
+        "input": "3 5",
+        "expectedOutput": "8",
+        "actualOutput": "solution.cpp: In function 'int main()':\nsolution.cpp:4:5: error: 'cin' was not declared in this scope; did you mean 'std::cin'?\n    4 |     cin >> a >> b // missing semicolon and undefined cin without namespace\n      |     ^~~\n      |     std::cin\nIn file included from solution.cpp:1:\n/usr/local/include/c++/16.2.0/iostream:64:18: note: 'std::cin' declared here\n   64 |   extern istream cin;           ///< Linked to standard input\n      |                  ^~~",
+        "passed": false,
+        "isHidden": false
+      },
+      {
+        "input": "10 20",
+        "expectedOutput": "30",
+        "actualOutput": "solution.cpp: In function 'int main()':\nsolution.cpp:4:5: error: 'cin' was not declared in this scope; did you mean 'std::cin'?\n    4 |     cin >> a >> b // missing semicolon and undefined cin without namespace\n      |     ^~~\n      |     std::cin\nIn file included from solution.cpp:1:\n/usr/local/include/c++/16.2.0/iostream:64:18: note: 'std::cin' declared here\n   64 |   extern istream cin;           ///< Linked to standard input\n      |                  ^~~",
+        "passed": false,
+        "isHidden": false
+      },
+      {
+        "input": "-4 10",
+        "expectedOutput": "6",
+        "actualOutput": "solution.cpp: In function 'int main()':\nsolution.cpp:4:5: error: 'cin' was not declared in this scope; did you mean 'std::cin'?\n    4 |     cin >> a >> b // missing semicolon and undefined cin without namespace\n      |     ^~~\n      |     std::cin\nIn file included from solution.cpp:1:\n/usr/local/include/c++/16.2.0/iostream:64:18: note: 'std::cin' declared here\n   64 |   extern istream cin;           ///< Linked to standard input\n      |                  ^~~",
+        "passed": false,
+        "isHidden": true
+      },
+      {
+        "input": "100 250",
+        "expectedOutput": "350",
+        "actualOutput": "solution.cpp: In function 'int main()':\nsolution.cpp:4:5: error: 'cin' was not declared in this scope; did you mean 'std::cin'?\n    4 |     cin >> a >> b // missing semicolon and undefined cin without namespace\n      |     ^~~\n      |     std::cin\nIn file included from solution.cpp:1:\n/usr/local/include/c++/16.2.0/iostream:64:18: note: 'std::cin' declared here\n   64 |   extern istream cin;           ///< Linked to standard input\n      |                  ^~~",
+        "passed": false,
+        "isHidden": true
+      }
+    ]
+  },
+  {
+    "lang": "CPP",
+    "name": "CPP_Prog6_TrailingSpace",
+    "description": "Format Check: Prints sum with trailing space",
+    "expectedVerdict": "PASSED",
+    "systemVerdict": "PASSED",
+    "match": "YES",
+    "durationMs": 9833,
+    "score": 10,
+    "testResults": [
+      {
+        "input": "3 5",
+        "expectedOutput": "8",
+        "actualOutput": "8",
+        "passed": true,
+        "isHidden": false
+      },
+      {
+        "input": "10 20",
+        "expectedOutput": "30",
+        "actualOutput": "30",
+        "passed": true,
+        "isHidden": false
+      },
+      {
+        "input": "-4 10",
+        "expectedOutput": "6",
+        "actualOutput": "6",
+        "passed": true,
+        "isHidden": true
+      },
+      {
+        "input": "100 250",
+        "expectedOutput": "350",
+        "actualOutput": "350",
+        "passed": true,
+        "isHidden": true
+      }
+    ]
+  },
+  {
+    "lang": "PYTHON",
+    "name": "Python_Prog1_Standard",
+    "description": "Style A: Standard sys.stdin.read().split()",
+    "expectedVerdict": "PASSED",
+    "systemVerdict": "PASSED",
+    "match": "YES",
+    "durationMs": 6875,
+    "score": 10,
+    "testResults": [
+      {
+        "input": "3 5",
+        "expectedOutput": "8",
+        "actualOutput": "8",
+        "passed": true,
+        "isHidden": false
+      },
+      {
+        "input": "10 20",
+        "expectedOutput": "30",
+        "actualOutput": "30",
+        "passed": true,
+        "isHidden": false
+      },
+      {
+        "input": "-4 10",
+        "expectedOutput": "6",
+        "actualOutput": "6",
+        "passed": true,
+        "isHidden": true
+      },
+      {
+        "input": "100 250",
+        "expectedOutput": "350",
+        "actualOutput": "350",
+        "passed": true,
+        "isHidden": true
+      }
+    ]
+  },
+  {
+    "lang": "PYTHON",
+    "name": "Python_Prog2_MapInput",
+    "description": "Style B: map(int, input().split())",
+    "expectedVerdict": "PASSED",
+    "systemVerdict": "PASSED",
+    "match": "YES",
+    "durationMs": 7332,
+    "score": 10,
+    "testResults": [
+      {
+        "input": "3 5",
+        "expectedOutput": "8",
+        "actualOutput": "8",
+        "passed": true,
+        "isHidden": false
+      },
+      {
+        "input": "10 20",
+        "expectedOutput": "30",
+        "actualOutput": "30",
+        "passed": true,
+        "isHidden": false
+      },
+      {
+        "input": "-4 10",
+        "expectedOutput": "6",
+        "actualOutput": "6",
+        "passed": true,
+        "isHidden": true
+      },
+      {
+        "input": "100 250",
+        "expectedOutput": "350",
+        "actualOutput": "350",
+        "passed": true,
+        "isHidden": true
+      }
+    ]
+  },
+  {
+    "lang": "PYTHON",
+    "name": "Python_Prog3_Functional",
+    "description": "Style C: sum() over list comprehension",
+    "expectedVerdict": "PASSED",
+    "systemVerdict": "PASSED",
+    "match": "YES",
+    "durationMs": 7028,
+    "score": 10,
+    "testResults": [
+      {
+        "input": "3 5",
+        "expectedOutput": "8",
+        "actualOutput": "8",
+        "passed": true,
+        "isHidden": false
+      },
+      {
+        "input": "10 20",
+        "expectedOutput": "30",
+        "actualOutput": "30",
+        "passed": true,
+        "isHidden": false
+      },
+      {
+        "input": "-4 10",
+        "expectedOutput": "6",
+        "actualOutput": "6",
+        "passed": true,
+        "isHidden": true
+      },
+      {
+        "input": "100 250",
+        "expectedOutput": "350",
+        "actualOutput": "350",
+        "passed": true,
+        "isHidden": true
+      }
+    ]
+  },
+  {
+    "lang": "PYTHON",
+    "name": "Python_Prog4_WrongOutput",
+    "description": "Wrong Output: Adds constant + 10 to output",
+    "expectedVerdict": "FAILED",
+    "systemVerdict": "FAILED",
+    "match": "YES",
+    "durationMs": 6754,
+    "score": 0,
+    "testResults": [
+      {
+        "input": "3 5",
+        "expectedOutput": "8",
+        "actualOutput": "18",
+        "passed": false,
+        "isHidden": false
+      },
+      {
+        "input": "10 20",
+        "expectedOutput": "30",
+        "actualOutput": "40",
+        "passed": false,
+        "isHidden": false
+      },
+      {
+        "input": "-4 10",
+        "expectedOutput": "6",
+        "actualOutput": "16",
+        "passed": false,
+        "isHidden": true
+      },
+      {
+        "input": "100 250",
+        "expectedOutput": "350",
+        "actualOutput": "360",
+        "passed": false,
+        "isHidden": true
+      }
+    ]
+  },
+  {
+    "lang": "PYTHON",
+    "name": "Python_Prog5_SyntaxError",
+    "description": "Syntax Error: Incomplete expression and invalid token",
+    "expectedVerdict": "RUNTIME_ERROR",
+    "systemVerdict": "RUNTIME_ERROR",
+    "match": "YES",
+    "durationMs": 7195,
+    "score": 0,
+    "testResults": [
+      {
+        "input": "3 5",
+        "expectedOutput": "8",
+        "actualOutput": "File \"/app/solution.py\", line 1\n    def add(a, b\n           ^\nSyntaxError: '(' was never closed",
+        "passed": false,
+        "isHidden": false
+      },
+      {
+        "input": "10 20",
+        "expectedOutput": "30",
+        "actualOutput": "File \"/app/solution.py\", line 1\n    def add(a, b\n           ^\nSyntaxError: '(' was never closed",
+        "passed": false,
+        "isHidden": false
+      },
+      {
+        "input": "-4 10",
+        "expectedOutput": "6",
+        "actualOutput": "File \"/app/solution.py\", line 1\n    def add(a, b\n           ^\nSyntaxError: '(' was never closed",
+        "passed": false,
+        "isHidden": true
+      },
+      {
+        "input": "100 250",
+        "expectedOutput": "350",
+        "actualOutput": "File \"/app/solution.py\", line 1\n    def add(a, b\n           ^\nSyntaxError: '(' was never closed",
+        "passed": false,
+        "isHidden": true
+      }
+    ]
+  },
+  {
+    "lang": "PYTHON",
+    "name": "Python_Prog6_TrailingSpace",
+    "description": "Format Check: Prints sum with trailing space",
+    "expectedVerdict": "PASSED",
+    "systemVerdict": "PASSED",
+    "match": "YES",
+    "durationMs": 6723,
+    "score": 10,
+    "testResults": [
+      {
+        "input": "3 5",
+        "expectedOutput": "8",
+        "actualOutput": "8",
+        "passed": true,
+        "isHidden": false
+      },
+      {
+        "input": "10 20",
+        "expectedOutput": "30",
+        "actualOutput": "30",
+        "passed": true,
+        "isHidden": false
+      },
+      {
+        "input": "-4 10",
+        "expectedOutput": "6",
+        "actualOutput": "6",
+        "passed": true,
+        "isHidden": true
+      },
+      {
+        "input": "100 250",
+        "expectedOutput": "350",
+        "actualOutput": "350",
+        "passed": true,
+        "isHidden": true
+      }
+    ]
+  },
+  {
+    "lang": "JAVA",
+    "name": "Java_Prog1_Scanner",
+    "description": "Style A: Standard Scanner",
+    "expectedVerdict": "PASSED",
+    "systemVerdict": "PASSED",
+    "match": "YES",
+    "durationMs": 11807,
+    "score": 10,
+    "testResults": [
+      {
+        "input": "3 5",
+        "expectedOutput": "8",
+        "actualOutput": "8",
+        "passed": true,
+        "isHidden": false
+      },
+      {
+        "input": "10 20",
+        "expectedOutput": "30",
+        "actualOutput": "30",
+        "passed": true,
+        "isHidden": false
+      },
+      {
+        "input": "-4 10",
+        "expectedOutput": "6",
+        "actualOutput": "6",
+        "passed": true,
+        "isHidden": true
+      },
+      {
+        "input": "100 250",
+        "expectedOutput": "350",
+        "actualOutput": "350",
+        "passed": true,
+        "isHidden": true
+      }
+    ]
+  },
+  {
+    "lang": "JAVA",
+    "name": "Java_Prog2_BufferedReader",
+    "description": "Style B: BufferedReader and StringTokenizer",
+    "expectedVerdict": "PASSED",
+    "systemVerdict": "PASSED",
+    "match": "YES",
+    "durationMs": 10272,
+    "score": 10,
+    "testResults": [
+      {
+        "input": "3 5",
+        "expectedOutput": "8",
+        "actualOutput": "8",
+        "passed": true,
+        "isHidden": false
+      },
+      {
+        "input": "10 20",
+        "expectedOutput": "30",
+        "actualOutput": "30",
+        "passed": true,
+        "isHidden": false
+      },
+      {
+        "input": "-4 10",
+        "expectedOutput": "6",
+        "actualOutput": "6",
+        "passed": true,
+        "isHidden": true
+      },
+      {
+        "input": "100 250",
+        "expectedOutput": "350",
+        "actualOutput": "350",
+        "passed": true,
+        "isHidden": true
+      }
+    ]
+  },
+  {
+    "lang": "JAVA",
+    "name": "Java_Prog3_OOPMethod",
+    "description": "Style C: Static helper method",
+    "expectedVerdict": "PASSED",
+    "systemVerdict": "PASSED",
+    "match": "YES",
+    "durationMs": 11477,
+    "score": 10,
+    "testResults": [
+      {
+        "input": "3 5",
+        "expectedOutput": "8",
+        "actualOutput": "8",
+        "passed": true,
+        "isHidden": false
+      },
+      {
+        "input": "10 20",
+        "expectedOutput": "30",
+        "actualOutput": "30",
+        "passed": true,
+        "isHidden": false
+      },
+      {
+        "input": "-4 10",
+        "expectedOutput": "6",
+        "actualOutput": "6",
+        "passed": true,
+        "isHidden": true
+      },
+      {
+        "input": "100 250",
+        "expectedOutput": "350",
+        "actualOutput": "350",
+        "passed": true,
+        "isHidden": true
+      }
+    ]
+  },
+  {
+    "lang": "JAVA",
+    "name": "Java_Prog4_WrongOutput",
+    "description": "Wrong Output: Prints a - b instead of a + b",
+    "expectedVerdict": "FAILED",
+    "systemVerdict": "FAILED",
+    "match": "YES",
+    "durationMs": 11856,
+    "score": 0,
+    "testResults": [
+      {
+        "input": "3 5",
+        "expectedOutput": "8",
+        "actualOutput": "-2",
+        "passed": false,
+        "isHidden": false
+      },
+      {
+        "input": "10 20",
+        "expectedOutput": "30",
+        "actualOutput": "-10",
+        "passed": false,
+        "isHidden": false
+      },
+      {
+        "input": "-4 10",
+        "expectedOutput": "6",
+        "actualOutput": "-14",
+        "passed": false,
+        "isHidden": true
+      },
+      {
+        "input": "100 250",
+        "expectedOutput": "350",
+        "actualOutput": "-150",
+        "passed": false,
+        "isHidden": true
+      }
+    ]
+  },
+  {
+    "lang": "JAVA",
+    "name": "Java_Prog5_CompileError",
+    "description": "Compile Error: Missing semicolon and bracket mismatch",
+    "expectedVerdict": "COMPILATION_ERROR",
+    "systemVerdict": "COMPILATION_ERROR",
+    "match": "YES",
+    "durationMs": 4200,
+    "score": 0,
+    "testResults": [
+      {
+        "input": "3 5",
+        "expectedOutput": "8",
+        "actualOutput": "Main.java:4: error: ';' expected\n        Scanner sc = new Scanner(System.in)\n                                           ^\nMain.java:6: error: reached end of file while parsing\n        System.out.println(a);\n                              ^\n2 errors",
+        "passed": false,
+        "isHidden": false
+      },
+      {
+        "input": "10 20",
+        "expectedOutput": "30",
+        "actualOutput": "Main.java:4: error: ';' expected\n        Scanner sc = new Scanner(System.in)\n                                           ^\nMain.java:6: error: reached end of file while parsing\n        System.out.println(a);\n                              ^\n2 errors",
+        "passed": false,
+        "isHidden": false
+      },
+      {
+        "input": "-4 10",
+        "expectedOutput": "6",
+        "actualOutput": "Main.java:4: error: ';' expected\n        Scanner sc = new Scanner(System.in)\n                                           ^\nMain.java:6: error: reached end of file while parsing\n        System.out.println(a);\n                              ^\n2 errors",
+        "passed": false,
+        "isHidden": true
+      },
+      {
+        "input": "100 250",
+        "expectedOutput": "350",
+        "actualOutput": "Main.java:4: error: ';' expected\n        Scanner sc = new Scanner(System.in)\n                                           ^\nMain.java:6: error: reached end of file while parsing\n        System.out.println(a);\n                              ^\n2 errors",
+        "passed": false,
+        "isHidden": true
+      }
+    ]
+  },
+  {
+    "lang": "JAVA",
+    "name": "Java_Prog6_TrailingSpace",
+    "description": "Format Check: Prints sum with trailing space",
+    "expectedVerdict": "PASSED",
+    "systemVerdict": "PASSED",
+    "match": "YES",
+    "durationMs": 11814,
+    "score": 10,
+    "testResults": [
+      {
+        "input": "3 5",
+        "expectedOutput": "8",
+        "actualOutput": "8",
+        "passed": true,
+        "isHidden": false
+      },
+      {
+        "input": "10 20",
+        "expectedOutput": "30",
+        "actualOutput": "30",
+        "passed": true,
+        "isHidden": false
+      },
+      {
+        "input": "-4 10",
+        "expectedOutput": "6",
+        "actualOutput": "6",
+        "passed": true,
+        "isHidden": true
+      },
+      {
+        "input": "100 250",
+        "expectedOutput": "350",
+        "actualOutput": "350",
+        "passed": true,
+        "isHidden": true
+      }
+    ]
+  }
+]

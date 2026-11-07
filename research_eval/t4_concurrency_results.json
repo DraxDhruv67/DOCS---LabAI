@@ -1,0 +1,164 @@
+[
+  {
+    "level": 1,
+    "concurrencyLimit": 8,
+    "totalBatchTimeMs": 11197,
+    "minRunTimeMs": 11197,
+    "meanRunTimeMs": 11197,
+    "maxRunTimeMs": 11197,
+    "failures": 0,
+    "peakUsedMemMB": 0,
+    "runs": [
+      {
+        "runId": 1,
+        "success": true,
+        "duration": 11197,
+        "status": "PASSED"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "concurrencyLimit": 8,
+    "totalBatchTimeMs": 24672,
+    "minRunTimeMs": 8188,
+    "meanRunTimeMs": 16348,
+    "maxRunTimeMs": 24672,
+    "failures": 0,
+    "peakUsedMemMB": 0,
+    "runs": [
+      {
+        "runId": 1,
+        "success": true,
+        "duration": 24672,
+        "status": "PASSED"
+      },
+      {
+        "runId": 2,
+        "success": true,
+        "duration": 16183,
+        "status": "PASSED"
+      },
+      {
+        "runId": 3,
+        "success": true,
+        "duration": 8188,
+        "status": "PASSED"
+      }
+    ]
+  },
+  {
+    "level": 5,
+    "concurrencyLimit": 8,
+    "totalBatchTimeMs": 34554,
+    "minRunTimeMs": 9592,
+    "meanRunTimeMs": 21887,
+    "maxRunTimeMs": 34554,
+    "failures": 0,
+    "peakUsedMemMB": 0,
+    "runs": [
+      {
+        "runId": 1,
+        "success": true,
+        "duration": 34554,
+        "status": "PASSED"
+      },
+      {
+        "runId": 2,
+        "success": true,
+        "duration": 27587,
+        "status": "PASSED"
+      },
+      {
+        "runId": 3,
+        "success": true,
+        "duration": 21805,
+        "status": "PASSED"
+      },
+      {
+        "runId": 4,
+        "success": true,
+        "duration": 15896,
+        "status": "PASSED"
+      },
+      {
+        "runId": 5,
+        "success": true,
+        "duration": 9592,
+        "status": "PASSED"
+      }
+    ]
+  },
+  {
+    "level": 10,
+    "concurrencyLimit": 8,
+    "totalBatchTimeMs": 177098,
+    "minRunTimeMs": 16441,
+    "meanRunTimeMs": 94748,
+    "maxRunTimeMs": 177090,
+    "failures": 4,
+    "peakUsedMemMB": 0,
+    "runs": [
+      {
+        "runId": 1,
+        "success": false,
+        "duration": 177090,
+        "status": "RUNTIME_ERROR"
+      },
+      {
+        "runId": 2,
+        "success": false,
+        "duration": 161885,
+        "status": "RUNTIME_ERROR"
+      },
+      {
+        "runId": 3,
+        "success": true,
+        "duration": 142514,
+        "status": "PASSED"
+      },
+      {
+        "runId": 4,
+        "success": true,
+        "duration": 126780,
+        "status": "PASSED"
+      },
+      {
+        "runId": 5,
+        "success": true,
+        "duration": 115990,
+        "status": "PASSED"
+      },
+      {
+        "runId": 6,
+        "success": false,
+        "duration": 107058,
+        "status": "COMPILATION_ERROR"
+      },
+      {
+        "runId": 7,
+        "success": false,
+        "duration": 49497,
+        "status": "COMPILATION_ERROR"
+      },
+      {
+        "runId": 8,
+        "success": true,
+        "duration": 33778,
+        "status": "PASSED"
+      },
+      {
+        "runId": 9,
+        "success": true,
+        "duration": 16441,
+        "status": "PASSED"
+      },
+      {
+        "runId": 10,
+        "success": true,
+        "duration": 16442,
+        "status": "PASSED"
+      }
+    ]
+  }
+]
