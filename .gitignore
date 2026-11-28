@@ -14,12 +14,43 @@
 /build
 /dist
 
-# Environment variables
+# Environment variables & API Keys
 .env
-.env*.local
-.env.development.local
-.env.test.local
-.env.production.local
+.env*
+*.env
+*.key
+*.pem
+*.cert
+*.crt
+*.pfx
+*.p12
+credentials*.json
+service-account*.json
+id_rsa*
+
+# Project Manuals, Papers & Office Documents
+DOCS_User_Manual.*
+DOCS_Developer_Manual*
+DOCS_Literature_Review_Paper.*
+DOCS_Live_Research_Results.*
+DOCS_Project_Diary_AY2026-27.*
+DOCS_Research_Paper_Evaluation.*
+docs/DOCS_User_Manual.*
+docs/DOCS_Developer_Manual*
+research_eval/DOCS_Literature_Review_Paper.*
+research_eval/DOCS_Live_Research_Results.*
+research_eval/DOCS_Research_Paper_Evaluation.*
+*.docx
+scripts/build_developer_manual.py
+scripts/build_user_manual.py
+scripts/generate_docs_diary.py
+research_eval/generate_literature_review_paper.py
+research_eval/test_docx_import.py
+extracted_diary_template.txt
+
+# User uploads & storage
+storage/uploads/*
+!storage/uploads/.gitkeep
 
 # SQLite Database
 prisma/*.db
@@ -35,7 +66,6 @@ yarn-error.log*
 
 # OS Files
 .DS_Store
-*.pem
 Thumbs.db
 
 # Binaries & Tooling
