@@ -137,16 +137,25 @@ Code to analyze:
 ${code.slice(0, 4000)}
 \`\`\`
 `;
-      const response = await ai.models.generateContent({
-        model: 'gemini-2.5-flash',
-        contents: prompt,
-        config: {
-          responseMimeType: 'application/json',
-          temperature: 0.2,
-        },
-      });
+      let response;
+      const candidateModels = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-3.8-flash'];
+      for (const m of candidateModels) {
+        try {
+          response = await ai.models.generateContent({
+            model: m,
+            contents: prompt,
+            config: {
+              responseMimeType: 'application/json',
+              temperature: 0.2,
+            },
+          });
+          if (response?.text) break;
+        } catch (modelErr: any) {
+          console.warn(`[AI Detector] Model ${m} failed, trying fallback model...`, modelErr?.status);
+        }
+      }
 
-      if (response.text) {
+      if (response?.text) {
         const parsed = JSON.parse(response.text);
         if (typeof parsed.aiLikelihood === 'number' && parsed.riskLevel) {
           return {

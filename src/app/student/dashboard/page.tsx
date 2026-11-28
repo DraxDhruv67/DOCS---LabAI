@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import SidebarLayout from '@/components/SidebarLayout';
 import TimetableMonthView from '@/components/TimetableMonthView';
+import { MarkdownRenderer } from '@/components/MarkdownRenderer';
 import {
   Code2,
   Clock,
@@ -913,7 +914,7 @@ export default function StudentDashboard() {
                         <div className="font-bold flex items-center gap-1.5 text-indigo-400">
                           <Sparkles className="w-3.5 h-3.5" /> Academic AI Tutor Hint
                         </div>
-                        <p>{execResult.aiSuggestions}</p>
+                        <MarkdownRenderer content={execResult.aiSuggestions} />
                       </div>
                     )}
                   </>
@@ -1192,7 +1193,7 @@ export default function StudentDashboard() {
                         ? 'bg-slate-900 text-white'
                         : 'bg-white border border-slate-200/90 text-slate-800 shadow-2xs'
                     }`}>
-                      {m.text}
+                      <MarkdownRenderer content={m.text} isUser={m.sender === 'user'} />
                     </div>
                   </div>
                 ))}
@@ -1704,7 +1705,7 @@ export default function StudentDashboard() {
                       <div className="font-bold text-indigo-900 uppercase tracking-wider text-[10px] mb-1 flex items-center gap-1.5">
                         <Sparkles className="w-3.5 h-3.5 text-indigo-600" /> AI Tutor Hint
                       </div>
-                      <p className="text-indigo-800 leading-relaxed">{execResult.aiSuggestions}</p>
+                      <MarkdownRenderer content={execResult.aiSuggestions} />
                     </div>
                   )}
                 </>

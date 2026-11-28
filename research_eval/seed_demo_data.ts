@@ -134,8 +134,8 @@ export async function seedDemoData() {
       description: 'Calculate the sum of an array',
       difficulty: 'EASY',
       marks: 10,
-      allowedLanguages: 'c,cpp,python',
-      defaultCode: '# Python / C starter code',
+      allowedLanguagesJson: JSON.stringify(['c', 'cpp', 'python']),
+      defaultCodeJson: JSON.stringify({ python: '# starter code' }),
       testCases: {
         create: [
           { input: '3\\n1 2 3', expectedOutput: '6', isHidden: false },
@@ -152,8 +152,8 @@ export async function seedDemoData() {
       description: 'Find maximum element in array',
       difficulty: 'MEDIUM',
       marks: 10,
-      allowedLanguages: 'c,cpp,python',
-      defaultCode: '# starter code',
+      allowedLanguagesJson: JSON.stringify(['c', 'cpp', 'python']),
+      defaultCodeJson: JSON.stringify({ python: '# starter code' }),
       testCases: {
         create: [
           { input: '3\\n5 9 2', expectedOutput: '9', isHidden: false },
@@ -170,8 +170,8 @@ export async function seedDemoData() {
       description: 'Count vowels in given string',
       difficulty: 'EASY',
       marks: 10,
-      allowedLanguages: 'c,cpp,python',
-      defaultCode: '# starter code',
+      allowedLanguagesJson: JSON.stringify(['c', 'cpp', 'python']),
+      defaultCodeJson: JSON.stringify({ python: '# starter code' }),
       testCases: {
         create: [
           { input: 'hello', expectedOutput: '2', isHidden: false },
@@ -188,11 +188,9 @@ export async function seedDemoData() {
       experimentId: exp1.id,
       batchId: batch.id,
       facultyId: faculty.id,
-      rubricId: rubric.id,
       startTime: new Date(),
       endTime: new Date(Date.now() + 7200000), // 2 hours
       status: 'ACTIVE',
-      isLocked: false,
     },
   });
 

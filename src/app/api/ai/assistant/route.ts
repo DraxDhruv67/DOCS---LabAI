@@ -29,16 +29,27 @@ ${contextCode || 'No code provided'}
 
 Provide a concise, highly educational response, explaining relevant data structures, algorithm complexity, logic fixes, or conceptual explanations cleanly in Markdown. Do NOT give complete assignment solution writeups directly if it bypasses practical learning; guide them step-by-step to find the answer.`;
 
-      const response = await ai.models.generateContent({
-        model: 'gemini-2.5-flash',
-        contents: prompt,
-        config: {
-          systemInstruction,
-          temperature: 0.7,
+      let response;
+      const candidateModels = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-3.8-flash'];
+      for (const m of candidateModels) {
+        try {
+          response = await ai.models.generateContent({
+            model: m,
+            contents: prompt,
+            config: {
+              systemInstruction,
+              temperature: 0.7,
+            }
+          });
+          if (response?.text) break;
+        } catch (modelErr: any) {
+          console.warn(`[DOCS AI] Model ${m} attempt failed, trying fallback model...`, modelErr?.status);
         }
-      });
+      }
 
-      return NextResponse.json({ response: response.text });
+      if (response?.text) {
+        return NextResponse.json({ response: response.text });
+      }
     } catch (err: any) {
       console.error('Gemini API call failed, using deterministic fallback:', err);
     }
