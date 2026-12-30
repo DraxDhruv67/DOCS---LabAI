@@ -1,12 +1,14 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
+import { handleApiError } from '@/lib/apiError';
 
 export async function GET(request: Request) {
-  const user = await getCurrentUser();
-  if (!user) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  try {
+    const user = await getCurrentUser();
+    if (!user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
 
   const { searchParams } = new URL(request.url);
   const type = searchParams.get('type') || 'summary';
@@ -234,18 +236,21 @@ export async function GET(request: Request) {
     };
   });
 
-  return NextResponse.json({
-    role: 'ADMIN',
-    stats: {
-      totalStudents,
-      totalFaculty,
-      totalSubjects,
-      totalSessions,
-      totalSubmissions,
-      totalAttempts,
-      totalAttendances: allSessions.reduce((acc, s) => acc + s.sessionEntries.length, 0),
-      activeSessions: allSessions.filter((s) => s.status === 'ACTIVE').length,
-    },
-    sessions: sessionsTelemetry,
-  });
+    return NextResponse.json({
+      role: 'ADMIN',
+      stats: {
+        totalStudents,
+        totalFaculty,
+        totalSubjects,
+        totalSessions,
+        totalSubmissions,
+        totalAttempts,
+        totalAttendances: allSessions.reduce((acc, s) => acc + s.sessionEntries.length, 0),
+        activeSessions: allSessions.filter((s) => s.status === 'ACTIVE').length,
+      },
+      sessions: sessionsTelemetry,
+    });
+  } catch (error) {
+    return handleApiError(error, 'GET /api/analytics');
+  }
 }

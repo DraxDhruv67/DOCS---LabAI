@@ -20,6 +20,8 @@ export interface ExecutionResult {
     passed: boolean;
     isHidden: boolean;
   }>;
+  errorMessage?: string;
+  consoleOutput?: string;
   aiSuggestions?: string;
   score: number;
 }
@@ -50,6 +52,8 @@ export async function executeCode(
 
   let overallStatus: ExecutionResult['status'] = 'PASSED';
   let passedCount = 0;
+  let errorMessage: string | undefined;
+  let consoleOutput: string | undefined;
 
   // Helper to compile results at the end
   const generateFinalResult = () => {
@@ -59,7 +63,10 @@ export async function executeCode(
 
     let aiSuggestions = 'Good attempt!';
     if (overallStatus === 'PASSED') {
-      aiSuggestions = `✨ Excellent execution! Code passed all ${testCases.length} test cases safely inside the isolated container.`;
+      aiSuggestions =
+        testCases.length > 0
+          ? `✨ Excellent execution! Code passed all ${testCases.length} test cases safely inside the isolated container.`
+          : `✨ Code compiled and executed cleanly inside the isolated container.`;
     } else if (overallStatus === 'FAILED') {
       aiSuggestions = `🔍 Logical mismatch detected: Passed ${passedCount}/${testCases.length} test cases. Verify edge case formatting and boundaries.`;
     } else if (overallStatus === 'COMPILATION_ERROR') {
@@ -73,6 +80,8 @@ export async function executeCode(
       executionTime,
       memoryUsed,
       testResults,
+      errorMessage,
+      consoleOutput,
       aiSuggestions,
       score,
     };
@@ -124,15 +133,16 @@ export async function executeCode(
         '-w', '/app',
         containerImage,
         ...compileCommand
-      ], { encoding: 'utf-8', timeout: 15000 });
+      ], { encoding: 'utf-8', timeout: 25000 });
 
       if (compileRes.error || compileRes.status !== 0) {
         overallStatus = 'COMPILATION_ERROR';
+        errorMessage = (compileRes.stderr || compileRes.error?.message || 'Compilation Failed').trim();
         for (const tc of testCases) {
           testResults.push({
             input: tc.input,
             expectedOutput: tc.expectedOutput.trim(),
-            actualOutput: (compileRes.stderr || 'Compilation Failed').trim(),
+            actualOutput: errorMessage,
             passed: false,
             isHidden: tc.isHidden ?? false,
           });
@@ -141,7 +151,38 @@ export async function executeCode(
       }
     }
 
-    // 2. Execution Phase for each testcase
+    // 2. Execution Phase: if question has no test cases, run once with empty stdin to capture stdout/errors
+    if (testCases.length === 0) {
+      const res = spawnSync('docker', [
+        'run', '--rm', '-i',
+        '--network', 'none',
+        '--memory', '256m',
+        '--cpus', '1',
+        '-v', `${tmpDir}:/app`,
+        '-w', '/app',
+        containerImage,
+        ...runCommand
+      ], {
+        input: '',
+        timeout: 5000,
+        encoding: 'utf-8',
+      });
+
+      const actualOutput = (res.stdout || '').trim();
+      const errOutput = (res.stderr || '').trim();
+      if (res.error?.message?.includes('ETIMEDOUT') || res.signal === 'SIGTERM') {
+        overallStatus = 'RUNTIME_ERROR';
+        errorMessage = 'Time Limit Exceeded';
+      } else if (res.status !== 0 || errOutput) {
+        overallStatus = 'RUNTIME_ERROR';
+        errorMessage = errOutput || res.error?.message || 'Runtime Execution Error';
+      } else {
+        consoleOutput = actualOutput || '(Program finished with no output)';
+      }
+      return generateFinalResult();
+    }
+
+    // 3. Execution Phase for each testcase
     for (const tc of testCases) {
       const res = spawnSync('docker', [
         'run', '--rm', '-i',
@@ -163,6 +204,7 @@ export async function executeCode(
 
       if (res.error?.message?.includes('ETIMEDOUT') || res.signal === 'SIGTERM') {
         overallStatus = 'RUNTIME_ERROR';
+        errorMessage = errorMessage || 'Time Limit Exceeded';
         testResults.push({
           input: tc.input,
           expectedOutput: tc.expectedOutput.trim(),
@@ -172,10 +214,12 @@ export async function executeCode(
         });
       } else if (res.status !== 0 || errOutput) {
         overallStatus = 'RUNTIME_ERROR';
+        const trimmedErr = errOutput.trim() || res.error?.message || 'Runtime Execution Error';
+        errorMessage = errorMessage || trimmedErr;
         testResults.push({
           input: tc.input,
           expectedOutput: tc.expectedOutput.trim(),
-          actualOutput: errOutput.trim() || 'Runtime Execution Error',
+          actualOutput: trimmedErr,
           passed: false,
           isHidden: tc.isHidden ?? false,
         });
@@ -184,6 +228,10 @@ export async function executeCode(
         const passed = actualOutput === expected;
         if (passed) passedCount++;
         else overallStatus = 'FAILED';
+
+        if (!tc.isHidden && consoleOutput === undefined) {
+          consoleOutput = actualOutput;
+        }
 
         testResults.push({
           input: tc.input,

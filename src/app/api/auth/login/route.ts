@@ -50,11 +50,15 @@ export async function POST(request: Request) {
       user: sessionPayload,
     });
 
+    const isHttps =
+      request.headers.get('x-forwarded-proto') === 'https' ||
+      request.url.startsWith('https://');
+
     response.cookies.set({
       name: 'docs_token',
       value: token,
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
+      secure: isHttps,
       sameSite: 'lax',
       path: '/',
       maxAge: 60 * 60 * 24 * 7, // 7 days

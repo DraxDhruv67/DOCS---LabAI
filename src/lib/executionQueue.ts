@@ -25,9 +25,13 @@ class ExecutionQueueManager {
   private totalProcessed = 0;
 
   constructor() {
-    // Determine concurrency based on host CPUs (cap between 2 and 8 to prevent host freeze)
+    // Conservative concurrency (2-4 containers by default, overridable via EXEC_CONCURRENCY)
+    // to prevent CPU contention and compiler timeouts under simultaneous lab submissions
     const cpus = os.cpus().length || 4;
-    this.maxConcurrency = Math.min(Math.max(cpus, 2), 8);
+    const envConcurrency = Number(process.env.EXEC_CONCURRENCY);
+    this.maxConcurrency = envConcurrency > 0
+      ? envConcurrency
+      : Math.min(Math.max(Math.floor(cpus / 2), 2), 4);
     console.log(`[ExecutionQueue] Initialized with max concurrency of ${this.maxConcurrency} parallel containers`);
   }
 

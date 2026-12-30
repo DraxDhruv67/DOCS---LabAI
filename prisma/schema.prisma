@@ -33,6 +33,10 @@ model User {
   timetableSlots      TimetableSlot[]       @relation("FacultyTimetable")
   notifications       Notification[]
   auditLogs           AuditLog[]
+
+  @@index([role])
+  @@index([departmentId])
+  @@index([batchId])
 }
 
 model AcademicSession {
@@ -132,6 +136,10 @@ model Subject {
   assignments        Assignment[]
   resources          Resource[]
   timetableSlots     TimetableSlot[]
+
+  @@index([departmentId])
+  @@index([studyYearId])
+  @@index([semesterId])
 }
 
 model SubjectFacultyBatch {
@@ -145,6 +153,8 @@ model SubjectFacultyBatch {
   createdAt DateTime @default(now())
 
   @@unique([subjectId, batchId, facultyId])
+  @@index([facultyId])
+  @@index([batchId])
 }
 
 model Rubric {
@@ -169,6 +179,8 @@ model Experiment {
 
   questions         PracticalQuestion[]
   practicalSessions PracticalSession[]
+
+  @@index([subjectId])
 }
 
 model PracticalQuestion {
@@ -186,6 +198,8 @@ model PracticalQuestion {
   testCases   TestCase[]
   attempts    Attempt[]
   submissions Submission[]
+
+  @@index([experimentId])
 }
 
 model TestCase {
@@ -195,6 +209,8 @@ model TestCase {
   input          String
   expectedOutput String
   isHidden       Boolean           @default(false)
+
+  @@index([questionId])
 }
 
 model PracticalSession {
@@ -216,6 +232,11 @@ model PracticalSession {
   sessionEntries SessionEntry[]
   attempts       Attempt[]
   submissions    Submission[]
+
+  @@index([facultyId])
+  @@index([batchId])
+  @@index([subjectId])
+  @@index([status])
 }
 
 model SessionEntry {
@@ -231,6 +252,7 @@ model SessionEntry {
   unlockedByFaculty Boolean          @default(false)
 
   @@unique([sessionId, studentId])
+  @@index([studentId])
 }
 
 model Attempt {
@@ -253,6 +275,9 @@ model Attempt {
   createdAt       DateTime          @default(now())
 
   submissions Submission[]
+
+  @@index([sessionId, studentId, questionId])
+  @@index([studentId])
 }
 
 model Submission {
@@ -270,6 +295,10 @@ model Submission {
   plagiarismScore  Float?            // 0 - 100 percentage
   status           String            @default("SUBMITTED") // SUBMITTED, EVALUATED, PUBLISHED
   submittedAt      DateTime          @default(now())
+
+  @@index([sessionId])
+  @@index([studentId])
+  @@index([status])
 }
 
 model Assignment {
@@ -289,6 +318,9 @@ model Assignment {
   createdAt            DateTime @default(now())
 
   submissions AssignmentSubmission[]
+
+  @@index([batchId])
+  @@index([subjectId])
 }
 
 model AssignmentSubmission {
@@ -307,6 +339,9 @@ model AssignmentSubmission {
   score          Float?
   feedback       String?
   status         String     @default("SUBMITTED") // SUBMITTED, EVALUATED, PUBLISHED
+
+  @@index([assignmentId])
+  @@index([studentId])
 }
 
 model Resource {
@@ -345,6 +380,9 @@ model TimetableSlot {
   endTime           String          // e.g. "11:00"
   roomNo            String          // e.g. "Lab 301"
   createdAt         DateTime        @default(now())
+
+  @@index([facultyId])
+  @@index([batchId])
 }
 
 model Notification {
@@ -357,6 +395,8 @@ model Notification {
   read      Boolean  @default(false)
   targetUrl String?
   createdAt DateTime @default(now())
+
+  @@index([userId, read, createdAt])
 }
 
 model AuditLog {
@@ -367,4 +407,7 @@ model AuditLog {
   details   String?  // JSON string
   ipAddress String?
   createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([action])
 }

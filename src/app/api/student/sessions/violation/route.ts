@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
+import { syncPracticalSessionStatus } from '@/lib/sessionStatus';
 
 export async function POST(request: Request) {
   const user = await getCurrentUser();
@@ -25,7 +26,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Session not found' }, { status: 404 });
     }
 
-    if (session.status !== 'ACTIVE') {
+    const effectiveStatus = await syncPracticalSessionStatus(session);
+
+    if (effectiveStatus !== 'ACTIVE') {
       const existing = await prisma.sessionEntry.findUnique({
         where: {
           sessionId_studentId: {
@@ -36,6 +39,8 @@ export async function POST(request: Request) {
       });
       return NextResponse.json({
         success: true,
+        isLive: false,
+        sessionStatus: effectiveStatus,
         tabSwitchCount: existing?.tabSwitchCount || 0,
         isLocked: existing?.isLocked || false,
       });
@@ -100,7 +105,7 @@ export async function POST(request: Request) {
             sessionId,
             subjectCode: session.subject?.code,
             tabSwitchCount: nextCount,
-            maxAllowed: 10,
+            maxAllowed: 3,
             timestamp: new Date().toISOString(),
           }),
         },
@@ -109,6 +114,8 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       success: true,
+      isLive: true,
+      sessionStatus: 'ACTIVE',
       tabSwitchCount: updatedEntry.tabSwitchCount,
       isLocked: updatedEntry.isLocked,
     });

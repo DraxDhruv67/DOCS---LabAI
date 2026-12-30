@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { detectAICode } from '@/lib/aiDetector';
+import { rateLimit } from '@/lib/rateLimit';
+import { handleApiError } from '@/lib/apiError';
 
 function formatDuration(ms: number): string {
   if (!ms || ms < 0) return '0s';
@@ -43,12 +45,18 @@ function computeJaccardSimilarity(code1: string, code2: string): number {
 }
 
 export async function POST(request: Request) {
-  const user = await getCurrentUser();
-  if (!user || user.role !== 'FACULTY') {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  try {
+    const user = await getCurrentUser();
+    if (!user || user.role !== 'FACULTY') {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
 
-  const { sessionId } = await request.json();
+    const limitStatus = rateLimit(`plag_${user.id}`, 10, 60000);
+    if (!limitStatus.success) {
+      return NextResponse.json({ error: 'Too many plagiarism scans. Please wait a minute.' }, { status: 429 });
+    }
+
+    const { sessionId } = await request.json();
 
   if (!sessionId) {
     return NextResponse.json({ error: 'Session ID is required' }, { status: 400 });
@@ -122,6 +130,8 @@ export async function POST(request: Request) {
     similarity: number;
   }> = [];
 
+  const maxScoreBySubmission = new Map<string, number>();
+
   for (let i = 0; i < submissions.length; i++) {
     for (let j = i + 1; j < submissions.length; j++) {
       const sub1 = submissions[i];
@@ -140,29 +150,41 @@ export async function POST(request: Request) {
           similarity,
         });
 
-        // Update plagiarism score on submission record if higher
-        await prisma.submission.update({
-          where: { id: sub1.id },
-          data: { plagiarismScore: Math.max(sub1.plagiarismScore || 0, similarity) },
-        });
-
-        await prisma.submission.update({
-          where: { id: sub2.id },
-          data: { plagiarismScore: Math.max(sub2.plagiarismScore || 0, similarity) },
-        });
+        maxScoreBySubmission.set(sub1.id, Math.max(maxScoreBySubmission.get(sub1.id) ?? sub1.plagiarismScore ?? 0, similarity));
+        maxScoreBySubmission.set(sub2.id, Math.max(maxScoreBySubmission.get(sub2.id) ?? sub2.plagiarismScore ?? 0, similarity));
       }
     }
+  }
+
+  // Batch persist highest plagiarism score once per submission instead of O(N^2) queries inside loop
+  const updatesToRun = submissions
+    .filter((sub) => {
+      const nextScore = maxScoreBySubmission.get(sub.id);
+      return nextScore !== undefined && nextScore > (sub.plagiarismScore ?? -1);
+    })
+    .map((sub) =>
+      prisma.submission.update({
+        where: { id: sub.id },
+        data: { plagiarismScore: maxScoreBySubmission.get(sub.id)! },
+      })
+    );
+
+  if (updatesToRun.length > 0) {
+    await prisma.$transaction(updatesToRun);
   }
 
   pairs.sort((a, b) => b.similarity - a.similarity);
   aiAnalysis.sort((a, b) => b.aiLikelihood - a.aiLikelihood);
 
-  return NextResponse.json({
-    message: submissions.length < 2
-      ? 'AI Code evaluation complete. (Peer similarity requires at least 2 submissions).'
-      : 'Plagiarism & AI Analysis complete',
-    scannedSubmissionsCount: submissions.length,
-    pairs,
-    aiAnalysis,
-  });
+    return NextResponse.json({
+      message: submissions.length < 2
+        ? 'AI Code evaluation complete. (Peer similarity requires at least 2 submissions).'
+        : 'Plagiarism & AI Analysis complete',
+      scannedSubmissionsCount: submissions.length,
+      pairs,
+      aiAnalysis,
+    });
+  } catch (error) {
+    return handleApiError(error, 'POST /api/faculty/plagiarism');
+  }
 }

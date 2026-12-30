@@ -15,16 +15,9 @@ export function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // Always allow rendering the login page
-  if (pathname === '/login') {
+  // Always allow rendering public portal pages (/ , /login, /privacy)
+  if (pathname === '/' || pathname === '/login' || pathname === '/privacy') {
     return NextResponse.next();
-  }
-
-  // Redirect / to /login if no token
-  if (pathname === '/') {
-    if (!token) {
-      return NextResponse.redirect(new URL('/login', request.url));
-    }
   }
 
   // Decode JWT role safely (payload base64 parse for middleware speed)

@@ -73,6 +73,25 @@ export async function POST(request: Request) {
     let importedCount = 0;
     const errors: string[] = [];
 
+    // Pre-fetch reference lookup tables once to eliminate N+1 read queries inside loops
+    const [allDepts, allBatches] = await Promise.all([
+      prisma.department.findMany({ select: { id: true, code: true } }),
+      prisma.batch.findMany({
+        select: { id: true, name: true, division: { select: { name: true } } },
+      }),
+    ]);
+
+    const deptByCode = new Map(allDepts.map((d) => [d.code.trim(), d.id]));
+    const findBatchId = (batchName?: unknown, divisionName?: unknown): string | null => {
+      if (!batchName) return null;
+      const bName = String(batchName).trim();
+      const dName = divisionName ? String(divisionName).trim() : null;
+      const found = allBatches.find(
+        (b) => b.name === bName && (!dName || b.division?.name === dName)
+      );
+      return found?.id || null;
+    };
+
     if (type === 'students') {
       for (let i = 0; i < rows.length; i++) {
         const row = rows[i];
@@ -83,24 +102,8 @@ export async function POST(request: Request) {
           continue;
         }
 
-        // Find department
-        let deptId: string | null = null;
-        if (departmentCode) {
-          const dept = await prisma.department.findUnique({ where: { code: String(departmentCode).trim() } });
-          if (dept) deptId = dept.id;
-        }
-
-        // Find batch
-        let batchId: string | null = null;
-        if (batchName) {
-          const batch = await prisma.batch.findFirst({
-            where: {
-              name: String(batchName).trim(),
-              ...(divisionName ? { division: { name: String(divisionName).trim() } } : {}),
-            },
-          });
-          if (batch) batchId = batch.id;
-        }
+        const deptId = departmentCode ? (deptByCode.get(String(departmentCode).trim()) ?? null) : null;
+        const batchId = findBatchId(batchName, divisionName);
 
         const passwordHash = password ? await bcrypt.hash(String(password), 10) : defaultStudentPassword;
 
@@ -135,11 +138,7 @@ export async function POST(request: Request) {
           continue;
         }
 
-        let deptId: string | null = null;
-        if (departmentCode) {
-          const dept = await prisma.department.findUnique({ where: { code: String(departmentCode).trim() } });
-          if (dept) deptId = dept.id;
-        }
+        const deptId = departmentCode ? (deptByCode.get(String(departmentCode).trim()) ?? null) : null;
 
         const passwordHash = password ? await bcrypt.hash(String(password), 10) : defaultFacultyPassword;
 
@@ -163,6 +162,13 @@ export async function POST(request: Request) {
         importedCount++;
       }
     } else if (type === 'allocations') {
+      const [allFaculty, allSubjects] = await Promise.all([
+        prisma.user.findMany({ where: { role: 'FACULTY' }, select: { id: true, email: true } }),
+        prisma.subject.findMany({ select: { id: true, code: true } }),
+      ]);
+      const facultyByEmail = new Map(allFaculty.map((f) => [f.email.trim().toLowerCase(), f.id]));
+      const subjectByCode = new Map(allSubjects.map((s) => [s.code.trim(), s.id]));
+
       for (let i = 0; i < rows.length; i++) {
         const row = rows[i];
         const { facultyEmail, subjectCode, batchName, divisionName } = row;
@@ -172,33 +178,28 @@ export async function POST(request: Request) {
           continue;
         }
 
-        const faculty = await prisma.user.findUnique({ where: { email: String(facultyEmail).trim().toLowerCase() } });
-        const subject = await prisma.subject.findFirst({ where: { code: String(subjectCode).trim() } });
-        const batch = await prisma.batch.findFirst({
-          where: {
-            name: String(batchName).trim(),
-            ...(divisionName ? { division: { name: String(divisionName).trim() } } : {}),
-          },
-        });
+        const facultyId = facultyByEmail.get(String(facultyEmail).trim().toLowerCase()) ?? null;
+        const subjectId = subjectByCode.get(String(subjectCode).trim()) ?? null;
+        const batchId = findBatchId(batchName, divisionName);
 
-        if (!faculty || !subject || !batch) {
-          errors.push(`Row ${i + 2}: Unresolved reference (Faculty: ${!!faculty}, Subject: ${!!subject}, Batch: ${!!batch})`);
+        if (!facultyId || !subjectId || !batchId) {
+          errors.push(`Row ${i + 2}: Unresolved reference (Faculty: ${!!facultyId}, Subject: ${!!subjectId}, Batch: ${!!batchId})`);
           continue;
         }
 
         await prisma.subjectFacultyBatch.upsert({
           where: {
             subjectId_batchId_facultyId: {
-              subjectId: subject.id,
-              batchId: batch.id,
-              facultyId: faculty.id,
+              subjectId,
+              batchId,
+              facultyId,
             },
           },
           update: {},
           create: {
-            subjectId: subject.id,
-            batchId: batch.id,
-            facultyId: faculty.id,
+            subjectId,
+            batchId,
+            facultyId,
           },
         });
 

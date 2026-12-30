@@ -1,12 +1,14 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
+import { handleApiError } from '@/lib/apiError';
 
 export async function GET(request: Request) {
-  const user = await getCurrentUser();
-  if (!user) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  try {
+    const user = await getCurrentUser();
+    if (!user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
 
   const { searchParams } = new URL(request.url);
   const facultyId = searchParams.get('facultyId');
@@ -102,13 +104,14 @@ export async function GET(request: Request) {
     return `${mins}m ${secs}s`;
   };
 
-  // Dynamically update status based on current time & enrich with live attendance intelligence
-  const enrichedSessions = await Promise.all(
-    sessions.map(async (sess) => {
+    // Dynamically compute status based on current time & enrich with live attendance intelligence
+    const statusUpdates = new Map<string, string[]>();
+    const nowMs = now.getTime();
+
+    const enrichedSessions = sessions.map((sess) => {
       let computedStatus = sess.status;
       const startMs = new Date(sess.startTime).getTime();
       const endMs = new Date(sess.endTime).getTime();
-      const nowMs = now.getTime();
 
       if (nowMs >= startMs && nowMs <= endMs) {
         computedStatus = 'ACTIVE';
@@ -119,10 +122,9 @@ export async function GET(request: Request) {
       }
 
       if (computedStatus !== sess.status) {
-        await prisma.practicalSession.update({
-          where: { id: sess.id },
-          data: { status: computedStatus },
-        });
+        const list = statusUpdates.get(computedStatus) || [];
+        list.push(sess.id);
+        statusUpdates.set(computedStatus, list);
         sess.status = computedStatus;
       }
 
@@ -178,86 +180,119 @@ export async function GET(request: Request) {
       const liveActiveCount = entriesWithActive.filter((e) => e.isLiveActive).length;
       const lockedStudentsCount = entriesWithActive.filter((e) => e.isLocked).length;
 
+      const safeExperiment =
+        user.role === 'STUDENT' && sess.experiment
+          ? {
+              ...sess.experiment,
+              questions: sess.experiment.questions.map((q) => ({
+                ...q,
+                testCases: q.testCases.filter((tc) => !tc.isHidden),
+              })),
+            }
+          : sess.experiment;
+
       return {
         ...sess,
+        experiment: safeExperiment,
         sessionEntries: entriesWithActive,
         liveActiveCount,
         totalAppearedCount: entriesWithActive.length,
         lockedStudentsCount,
       };
-    })
-  );
+    });
 
-  return NextResponse.json({ sessions: enrichedSessions });
+    if (statusUpdates.size > 0) {
+      await Promise.all(
+        Array.from(statusUpdates.entries()).map(([nextStatus, ids]) =>
+          prisma.practicalSession.updateMany({
+            where: { id: { in: ids } },
+            data: { status: nextStatus },
+          })
+        )
+      );
+    }
+
+    return NextResponse.json({ sessions: enrichedSessions });
+  } catch (error) {
+    return handleApiError(error, 'GET /api/faculty/sessions');
+  }
 }
 
 export async function POST(request: Request) {
-  const user = await getCurrentUser();
-  if (!user || user.role !== 'FACULTY') {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  try {
+    const user = await getCurrentUser();
+    if (!user || user.role !== 'FACULTY') {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const { subjectId, experimentId, batchId, startTime, endTime } = await request.json();
+
+    if (!subjectId || !experimentId || !batchId) {
+      return NextResponse.json({ error: 'Subject, Experiment, and Batch are required' }, { status: 400 });
+    }
+
+    const now = new Date();
+    const start = startTime ? new Date(startTime) : now;
+    const end = endTime ? new Date(endTime) : new Date(now.getTime() + 2 * 60 * 60 * 1000); // 2 hours
+
+    let status = 'SCHEDULED';
+    if (now >= start && now <= end) status = 'ACTIVE';
+    else if (now > end) status = 'COMPLETED';
+
+    const session = await prisma.practicalSession.create({
+      data: {
+        subjectId,
+        experimentId,
+        batchId,
+        facultyId: user.id,
+        startTime: start,
+        endTime: end,
+        status,
+        isLeaderboardPublished: false,
+      },
+    });
+
+    return NextResponse.json({ session });
+  } catch (error) {
+    return handleApiError(error, 'POST /api/faculty/sessions');
   }
-
-  const { subjectId, experimentId, batchId, startTime, endTime } = await request.json();
-
-  if (!subjectId || !experimentId || !batchId) {
-    return NextResponse.json({ error: 'Subject, Experiment, and Batch are required' }, { status: 400 });
-  }
-
-  const now = new Date();
-  const start = startTime ? new Date(startTime) : now;
-  const end = endTime ? new Date(endTime) : new Date(now.getTime() + 2 * 60 * 60 * 1000); // 2 hours
-
-  let status = 'SCHEDULED';
-  if (now >= start && now <= end) status = 'ACTIVE';
-  else if (now > end) status = 'COMPLETED';
-
-  const session = await prisma.practicalSession.create({
-    data: {
-      subjectId,
-      experimentId,
-      batchId,
-      facultyId: user.id,
-      startTime: start,
-      endTime: end,
-      status,
-      isLeaderboardPublished: false,
-    },
-  });
-
-  return NextResponse.json({ session });
 }
 
 export async function PUT(request: Request) {
-  const user = await getCurrentUser();
-  if (!user || user.role !== 'FACULTY') {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  try {
+    const user = await getCurrentUser();
+    if (!user || user.role !== 'FACULTY') {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const { sessionId, isLeaderboardPublished, status } = await request.json();
+
+    if (!sessionId) {
+      return NextResponse.json({ error: 'Session ID is required' }, { status: 400 });
+    }
+
+    const updateData: any = {};
+    if (isLeaderboardPublished !== undefined) {
+      updateData.isLeaderboardPublished = Boolean(isLeaderboardPublished);
+    }
+
+    if (status === 'ACTIVE') {
+      const now = new Date();
+      updateData.status = 'ACTIVE';
+      updateData.startTime = now;
+      updateData.endTime = new Date(now.getTime() + 2 * 60 * 60 * 1000); // Active for 2 hours
+    } else if (status === 'COMPLETED') {
+      updateData.status = 'COMPLETED';
+      updateData.endTime = new Date();
+    }
+
+    const session = await prisma.practicalSession.update({
+      where: { id: sessionId },
+      data: updateData,
+    });
+
+    return NextResponse.json({ session });
+  } catch (error) {
+    return handleApiError(error, 'PUT /api/faculty/sessions');
   }
-
-  const { sessionId, isLeaderboardPublished, status } = await request.json();
-
-  if (!sessionId) {
-    return NextResponse.json({ error: 'Session ID is required' }, { status: 400 });
-  }
-
-  const updateData: any = {};
-  if (isLeaderboardPublished !== undefined) {
-    updateData.isLeaderboardPublished = Boolean(isLeaderboardPublished);
-  }
-
-  if (status === 'ACTIVE') {
-    const now = new Date();
-    updateData.status = 'ACTIVE';
-    updateData.startTime = now;
-    updateData.endTime = new Date(now.getTime() + 2 * 60 * 60 * 1000); // Active for 2 hours
-  } else if (status === 'COMPLETED') {
-    updateData.status = 'COMPLETED';
-    updateData.endTime = new Date();
-  }
-
-  const session = await prisma.practicalSession.update({
-    where: { id: sessionId },
-    data: updateData,
-  });
-
-  return NextResponse.json({ session });
 }

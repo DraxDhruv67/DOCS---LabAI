@@ -1,20 +1,31 @@
 import { NextResponse } from 'next/server';
 import { GoogleGenAI } from '@google/genai';
 import { getCurrentUser } from '@/lib/auth';
+import { rateLimit } from '@/lib/rateLimit';
+import { handleApiError } from '@/lib/apiError';
 
 export async function POST(request: Request) {
-  const user = await getCurrentUser();
-  if (!user) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  try {
+    const user = await getCurrentUser();
+    if (!user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
 
-  const { prompt, contextCode, subjectName } = await request.json();
+    const limitStatus = rateLimit(`ai_${user.id}`, 15, 60000);
+    if (!limitStatus.success) {
+      return NextResponse.json(
+        { error: 'Too many AI requests. Please wait a minute before asking again.' },
+        { status: 429 }
+      );
+    }
 
-  if (!prompt) {
-    return NextResponse.json({ error: 'Prompt is required' }, { status: 400 });
-  }
+    const { prompt, contextCode, subjectName } = await request.json();
 
-  const apiKey = process.env.GEMINI_API_KEY;
+    if (!prompt) {
+      return NextResponse.json({ error: 'Prompt is required' }, { status: 400 });
+    }
+
+    const apiKey = process.env.GEMINI_API_KEY;
 
   if (apiKey) {
     try {
@@ -67,5 +78,8 @@ Provide a concise, highly educational response, explaining relevant data structu
 
 *(Admin Note: Configure \`GEMINI_API_KEY\` in your \`.env\` file to activate real-time LLM inference!)*`;
 
-  return NextResponse.json({ response: fallbackText });
+    return NextResponse.json({ response: fallbackText });
+  } catch (error) {
+    return handleApiError(error, 'POST /api/ai/assistant');
+  }
 }

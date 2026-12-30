@@ -82,6 +82,7 @@ export default function StudentDashboard() {
 
   const [executing, setExecuting] = useState(false);
   const [execResult, setExecResult] = useState<any>(null);
+  const [execError, setExecError] = useState<string | null>(null);
   const [showResultPopup, setShowResultPopup] = useState(false);
   const [attempts, setAttempts] = useState<any[]>([]);
 
@@ -95,11 +96,11 @@ export default function StudentDashboard() {
   const [showPasteWarning, setShowPasteWarning] = useState(false);
   const [strictAntiCheat, setStrictAntiCheat] = useState(true);
 
-  // Tab switch listener: strictly active for Live Labs
+  // Tab switch listener: strictly active for LIVE (ACTIVE) Lab sessions
   useEffect(() => {
     const handleVisibilityChange = async () => {
       // ONLY enforce and lock during LIVE LAB sessions
-      const isLiveLab = Boolean(activeSessionInfo?.id);
+      const isLiveLab = activeSessionInfo?.status === 'ACTIVE';
 
       if (document.hidden && selectedExperiment && isLiveLab && !isExamLocked) {
         try {
@@ -110,6 +111,12 @@ export default function StudentDashboard() {
           });
           const data = await res.json();
           if (data.success) {
+            if (data.isLive === false) {
+              setActiveSessionInfo((prev: any) =>
+                prev ? { ...prev, status: data.sessionStatus || 'COMPLETED' } : prev
+              );
+              return;
+            }
             setTabSwitchCount(data.tabSwitchCount);
             setShowTabSwitchWarning(true);
             if (data.isLocked) {
@@ -148,6 +155,11 @@ export default function StudentDashboard() {
         });
         const data = await res.json();
         if (data.success) {
+          if (data.sessionStatus && data.sessionStatus !== activeSessionInfo.status) {
+            setActiveSessionInfo((prev: any) =>
+              prev ? { ...prev, status: data.sessionStatus } : prev
+            );
+          }
           if (data.isLocked) {
             setIsExamLocked(true);
             setTabSwitchCount(data.tabSwitchCount || MAX_TAB_SWITCHES);
@@ -373,6 +385,7 @@ export default function StudentDashboard() {
   };
 
   const handleEnterLabSession = async (session: any) => {
+    let resolvedSession = session;
     try {
       const res = await fetch('/api/student/sessions/entry', {
         method: 'POST',
@@ -380,6 +393,12 @@ export default function StudentDashboard() {
         body: JSON.stringify({ sessionId: session.id }),
       });
       const data = await res.json();
+      if (data.sessionStatus || typeof data.isLive === 'boolean') {
+        resolvedSession = {
+          ...session,
+          status: data.isLive ? 'ACTIVE' : (data.sessionStatus || session.status),
+        };
+      }
       if (data.isLocked) {
         setIsExamLocked(true);
         setTabSwitchCount(data.tabSwitchCount || MAX_TAB_SWITCHES);
@@ -391,13 +410,13 @@ export default function StudentDashboard() {
       console.warn('Session entry error:', err);
     }
 
-    if (session.experiment) {
-      handleOpenExperimentWorkspace(session.experiment, session);
+    if (resolvedSession.experiment) {
+      handleOpenExperimentWorkspace(resolvedSession.experiment, resolvedSession);
     } else {
-      const res = await fetch(`/api/faculty/experiments?subjectId=${session.subjectId}`);
+      const res = await fetch(`/api/faculty/experiments?subjectId=${resolvedSession.subjectId}`);
       const data = await res.json();
       if (data.experiments && data.experiments.length > 0) {
-        handleOpenExperimentWorkspace(data.experiments[0], session);
+        handleOpenExperimentWorkspace(data.experiments[0], resolvedSession);
       }
     }
   };
@@ -406,6 +425,7 @@ export default function StudentDashboard() {
     if (!activeQuestion) return;
     const sessId = activeSessionInfo?.id || sessions[0]?.id || 'practice_session';
     setExecuting(true);
+    setExecError(null);
 
     try {
       const res = await fetch('/api/student/attempts', {
@@ -420,9 +440,10 @@ export default function StudentDashboard() {
       });
 
       const data = await res.json();
-      
+
       if (!res.ok) {
-        alert(data.error || 'Failed to execute code');
+        const msg = data.error || 'Failed to execute code';
+        setExecError(msg);
         return;
       }
 
@@ -433,8 +454,9 @@ export default function StudentDashboard() {
       if (data.executionResult?.status === 'PASSED') {
         setPassedQuestions((prev) => new Set([...Array.from(prev), activeQuestion.id]));
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error('Execution error:', err);
+      setExecError(err?.message || 'Network or server timeout while executing code. Please try again.');
     } finally {
       setExecuting(false);
     }
@@ -701,8 +723,8 @@ export default function StudentDashboard() {
 
           {/* Actions & Fullscreen */}
           <div className="flex items-center gap-2.5">
-            {/* Anti-cheat tab switch live badge (only in live labs) */}
-            {activeSessionInfo && (
+            {/* Anti-cheat tab switch live badge (only in ACTIVE live labs) */}
+            {activeSessionInfo?.status === 'ACTIVE' ? (
               <div className={`hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-semibold border ${
                 tabSwitchCount === 0
                   ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
@@ -711,7 +733,11 @@ export default function StudentDashboard() {
                   : 'bg-rose-500/20 border-rose-500/40 text-rose-400 animate-pulse'
               }`}>
                 <ShieldAlert className="w-3.5 h-3.5" />
-                <span>Tabs: {tabSwitchCount}/{MAX_TAB_SWITCHES}</span>
+                <span>Live Proctored • Tabs: {tabSwitchCount}/{MAX_TAB_SWITCHES}</span>
+              </div>
+            ) : (
+              <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-medium border bg-slate-800/70 border-slate-700 text-slate-400">
+                <span>Practice Mode (Unproctored)</span>
               </div>
             )}
 
@@ -858,12 +884,34 @@ export default function StudentDashboard() {
               </div>
 
               <div className="flex-1 overflow-y-auto p-4 space-y-3 font-mono text-xs dark-scroll">
-                {!execResult ? (
+                {execError ? (
+                  <div className="p-3 bg-rose-950/40 border border-rose-700/60 rounded-lg text-rose-300 text-xs space-y-1">
+                    <div className="font-bold flex items-center gap-1.5 text-rose-400">
+                      <AlertTriangle className="w-4 h-4" /> Execution Request Error
+                    </div>
+                    <div className="whitespace-pre-wrap">{execError}</div>
+                  </div>
+                ) : !execResult ? (
                   <div className="py-12 text-center text-slate-500 text-xs">
-                    Ready to test. Click <strong className="text-emerald-400">"Run Code"</strong> above to evaluate test cases.
+                    Ready to test. Click <strong className="text-emerald-400">&quot;Run Code&quot;</strong> above to evaluate test cases.
                   </div>
                 ) : (
                   <>
+                    {execResult.errorMessage && (
+                      <div className="p-3 bg-rose-950/40 border border-rose-800/60 rounded-lg text-rose-300 text-[11px] space-y-1">
+                        <div className="font-bold text-rose-400 uppercase tracking-wider text-[10px]">
+                          {execResult.status === 'COMPILATION_ERROR' ? 'Compiler Error Output' : 'Runtime Error Output'}
+                        </div>
+                        <pre className="whitespace-pre-wrap break-words text-rose-200">{execResult.errorMessage}</pre>
+                      </div>
+                    )}
+
+                    {execResult.consoleOutput !== undefined && (
+                      <div className="p-3 bg-slate-950/80 border border-slate-800 rounded-lg text-slate-200 text-[11px] space-y-1">
+                        <div className="font-bold text-slate-400 uppercase tracking-wider text-[10px]">Program Output (stdout)</div>
+                        <pre className="whitespace-pre-wrap break-words text-emerald-300">{execResult.consoleOutput}</pre>
+                      </div>
+                    )}
                     {execResult.status === 'PASSED' && (
                       <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-lg flex items-center justify-between">
                         <div className="flex items-center gap-2 text-emerald-400 font-bold">
