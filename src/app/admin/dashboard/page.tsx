@@ -156,13 +156,18 @@ export default function AdminDashboard() {
   const [allocFacultyId, setAllocFacultyId] = useState('');
 
   // Rubric form
-  const [rubricTitle, setRubricTitle] = useState('');
-  const [rubricMaxMarks, setRubricMaxMarks] = useState('10');
-  const [rubricCriteria, setRubricCriteria] = useState([
+  const DEFAULT_RUBRIC_CRITERIA = [
     { category: 'Program Logic & Code Structure', marks: 5 },
     { category: 'Test Case Output Accuracy', marks: 3 },
     { category: 'Viva Voce & Understanding', marks: 2 },
-  ]);
+  ];
+  const [editingRubricId, setEditingRubricId] = useState<string | null>(null);
+  const [rubricTitle, setRubricTitle] = useState('');
+  const [rubricMaxMarks, setRubricMaxMarks] = useState('10');
+  const [rubricCriteria, setRubricCriteria] = useState<{ category: string; marks: string | number }[]>(
+    DEFAULT_RUBRIC_CRITERIA
+  );
+  const [rubricError, setRubricError] = useState('');
 
   // Timetable form
   const [ttSessionId, setTtSessionId] = useState('');
@@ -736,19 +741,102 @@ export default function AdminDashboard() {
     loadAllData();
   };
 
-  const handleCreateRubric = async (e: React.FormEvent) => {
+  const openCreateRubricModal = () => {
+    setEditingRubricId(null);
+    setRubricTitle('');
+    setRubricMaxMarks('10');
+    setRubricCriteria(DEFAULT_RUBRIC_CRITERIA.map((c) => ({ ...c })));
+    setRubricError('');
+    setShowRubricModal(true);
+  };
+
+  const openEditRubricModal = (r: any) => {
+    let parsedCriteria: { category: string; marks: string | number }[] = [];
+    try {
+      const raw = JSON.parse(r.criteriaJson || '[]');
+      if (Array.isArray(raw)) {
+        parsedCriteria = raw.map((c: any) => ({
+          category: String(c?.category || ''),
+          marks: c?.marks ?? 0,
+        }));
+      }
+    } catch {}
+    if (parsedCriteria.length === 0) {
+      parsedCriteria = [{ category: '', marks: 0 }];
+    }
+    setEditingRubricId(r.id);
+    setRubricTitle(r.title || '');
+    setRubricMaxMarks(String(r.maxMarks ?? 10));
+    setRubricCriteria(parsedCriteria);
+    setRubricError('');
+    setShowRubricModal(true);
+  };
+
+  const handleSaveRubric = async (e: React.FormEvent) => {
     e.preventDefault();
-    await fetch('/api/admin/rubrics', {
-      method: 'POST',
+    setRubricError('');
+
+    const trimmedTitle = rubricTitle.trim() || 'Standard Practical Evaluation Rubric';
+    const parsedMaxMarks = parseFloat(rubricMaxMarks);
+    if (!Number.isFinite(parsedMaxMarks) || parsedMaxMarks <= 0) {
+      setRubricError('Maximum marks must be greater than 0.');
+      return;
+    }
+
+    const cleanedCriteria = rubricCriteria
+      .map((c) => ({
+        category: c.category.trim(),
+        marks: parseFloat(String(c.marks)),
+      }))
+      .filter((c) => c.category.length > 0 || !Number.isNaN(c.marks));
+
+    if (cleanedCriteria.length === 0) {
+      setRubricError('Add at least one evaluation criterion.');
+      return;
+    }
+    if (cleanedCriteria.some((c) => !c.category)) {
+      setRubricError('Each evaluation criterion needs a category name.');
+      return;
+    }
+    if (cleanedCriteria.some((c) => !Number.isFinite(c.marks) || c.marks < 0)) {
+      setRubricError('Criterion marks must be 0 or greater.');
+      return;
+    }
+
+    const res = await fetch('/api/admin/rubrics', {
+      method: editingRubricId ? 'PUT' : 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        title: rubricTitle || 'Standard Practical Evaluation Rubric',
-        maxMarks: parseFloat(rubricMaxMarks || '10'),
-        criteria: rubricCriteria,
+        ...(editingRubricId ? { id: editingRubricId } : {}),
+        title: trimmedTitle,
+        maxMarks: parsedMaxMarks,
+        criteria: cleanedCriteria,
       }),
     });
+
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      setRubricError(errData.error || 'Failed to save rubric.');
+      return;
+    }
+
+    setEditingRubricId(null);
     setRubricTitle('');
+    setRubricMaxMarks('10');
+    setRubricCriteria(DEFAULT_RUBRIC_CRITERIA.map((c) => ({ ...c })));
+    setRubricError('');
     setShowRubricModal(false);
+    loadAllData();
+  };
+
+  const handleDeleteRubric = async (r: any) => {
+    const linkedCount = r?._count?.subjects || 0;
+    const msg =
+      linkedCount > 0
+        ? `This rubric is linked to ${linkedCount} course(s). Deleting it will unlink it from those courses. Continue?`
+        : `Delete evaluation rubric "${r.title}"?`;
+    if (!confirm(msg)) return;
+    await fetch(`/api/admin/rubrics?id=${r.id}`, { method: 'DELETE' });
     loadAllData();
   };
 
@@ -1836,7 +1924,7 @@ export default function AdminDashboard() {
               </div>
 
               <button
-                onClick={() => setShowRubricModal(true)}
+                onClick={openCreateRubricModal}
                 className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold shadow-xs flex items-center gap-2 cursor-pointer"
               >
                 <Plus className="w-4 h-4" /> Create Rubric
@@ -1844,31 +1932,62 @@ export default function AdminDashboard() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              {rubrics.map((r) => {
-                let criteria: any[] = [];
-                try {
-                  criteria = JSON.parse(r.criteriaJson);
-                } catch {}
-                return (
-                  <div key={r.id} className="bg-white border border-slate-200/90 rounded-2xl p-6 space-y-4 shadow-2xs hover:shadow-md transition-all">
-                    <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                      <h3 className="text-base font-bold text-slate-900">{r.title}</h3>
-                      <span className="px-2.5 py-1 bg-indigo-50 border border-indigo-200 text-indigo-700 font-bold text-xs rounded-lg font-mono">
-                        Max Marks: {r.maxMarks}
-                      </span>
-                    </div>
-
-                    <div className="space-y-2">
-                      {criteria.map((c: any, idx: number) => (
-                        <div key={idx} className="flex items-center justify-between p-2.5 bg-slate-50 rounded-xl text-xs">
-                          <span className="text-slate-700 font-medium">{c.category}</span>
-                          <span className="font-semibold text-emerald-700">{c.marks} Marks</span>
+              {rubrics.length === 0 ? (
+                <div className="col-span-2 p-12 text-center bg-white border border-slate-200/90 rounded-2xl text-slate-400 text-xs">
+                  No evaluation rubrics created yet. Click &quot;Create Rubric&quot; to define grading criteria.
+                </div>
+              ) : (
+                rubrics.map((r) => {
+                  let criteria: any[] = [];
+                  try {
+                    criteria = JSON.parse(r.criteriaJson);
+                  } catch {}
+                  return (
+                    <div key={r.id} className="bg-white border border-slate-200/90 rounded-2xl p-6 space-y-4 shadow-2xs hover:shadow-md transition-all">
+                      <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
+                        <div className="min-w-0">
+                          <h3 className="text-base font-bold text-slate-900 truncate">{r.title}</h3>
+                          {r._count?.subjects > 0 && (
+                            <p className="text-[11px] text-slate-500 mt-0.5">
+                              Used by {r._count.subjects} course{r._count.subjects === 1 ? '' : 's'}
+                            </p>
+                          )}
                         </div>
-                      ))}
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <span className="px-2.5 py-1 bg-indigo-50 border border-indigo-200 text-indigo-700 font-bold text-xs rounded-lg font-mono">
+                            Max Marks: {r.maxMarks}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => openEditRubricModal(r)}
+                            className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors cursor-pointer"
+                            title="Edit Rubric"
+                          >
+                            <Edit className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteRubric(r)}
+                            className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                            title="Delete Rubric"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        {criteria.map((c: any, idx: number) => (
+                          <div key={idx} className="flex items-center justify-between p-2.5 bg-slate-50 rounded-xl text-xs">
+                            <span className="text-slate-700 font-medium">{c.category}</span>
+                            <span className="font-semibold text-emerald-700">{c.marks} Marks</span>
+                          </div>
+                        ))}
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
+                  );
+                })
+              )}
             </div>
           </div>
         )}
@@ -3170,12 +3289,33 @@ export default function AdminDashboard() {
           </div>
         )}
 
-        {/* CREATE RUBRIC MODAL */}
+        {/* CREATE / EDIT RUBRIC MODAL */}
         {showRubricModal && (
           <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-            <div className="bg-white border border-slate-200/90 rounded-3xl p-6 sm:p-7 max-w-md w-full space-y-4 shadow-2xl">
-              <h3 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-3">Create Evaluation Rubric</h3>
-              <form onSubmit={handleCreateRubric} className="space-y-4 text-xs">
+            <div className="bg-white border border-slate-200/90 rounded-3xl p-6 sm:p-7 max-w-lg w-full max-h-[90vh] overflow-y-auto space-y-4 shadow-2xl">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 className="text-sm font-bold text-slate-900">
+                  {editingRubricId ? 'Edit Evaluation Rubric' : 'Create Evaluation Rubric'}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowRubricModal(false);
+                    setEditingRubricId(null);
+                    setRubricError('');
+                  }}
+                  className="p-1 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <form onSubmit={handleSaveRubric} className="space-y-4 text-xs">
+                {rubricError && (
+                  <div className="p-2.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-medium">
+                    {rubricError}
+                  </div>
+                )}
+
                 <div>
                   <label className="block text-slate-500 mb-1 font-medium">Rubric Title</label>
                   <input
@@ -3189,10 +3329,37 @@ export default function AdminDashboard() {
                 </div>
 
                 <div>
-                  <label className="block text-slate-500 mb-1 font-medium">Maximum Marks</label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-slate-500 font-medium">Maximum Marks</label>
+                    {(() => {
+                      const criteriaSum = rubricCriteria.reduce(
+                        (sum, item) => sum + (parseFloat(String(item.marks)) || 0),
+                        0
+                      );
+                      const maxNum = parseFloat(rubricMaxMarks) || 0;
+                      const differs = Math.abs(criteriaSum - maxNum) > 0.001;
+                      return (
+                        <div className="flex items-center gap-2">
+                          <span className={`text-[11px] font-medium ${differs ? 'text-amber-600' : 'text-emerald-600'}`}>
+                            Criteria Sum: {criteriaSum} Marks
+                          </span>
+                          {differs && criteriaSum > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => setRubricMaxMarks(String(criteriaSum))}
+                              className="text-[11px] font-semibold text-indigo-600 hover:underline cursor-pointer"
+                            >
+                              Match Max
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })()}
+                  </div>
                   <input
                     type="number"
                     step="0.5"
+                    min="0.5"
                     required
                     value={rubricMaxMarks}
                     onChange={(e) => setRubricMaxMarks(e.target.value)}
@@ -3201,10 +3368,75 @@ export default function AdminDashboard() {
                   />
                 </div>
 
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <label className="block text-slate-500 font-medium">Criteria Breakdown</label>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setRubricCriteria((prev) => [...prev, { category: '', marks: 0 }])
+                      }
+                      className="px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg text-[11px] font-semibold flex items-center gap-1 cursor-pointer"
+                    >
+                      <Plus className="w-3 h-3" /> Add Criterion
+                    </button>
+                  </div>
+
+                  <div className="space-y-2">
+                    {rubricCriteria.map((criterion, idx) => (
+                      <div key={idx} className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          required
+                          value={criterion.category}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setRubricCriteria((prev) =>
+                              prev.map((item, i) => (i === idx ? { ...item, category: val } : item))
+                            );
+                          }}
+                          placeholder="Criterion name (e.g. Program Logic)"
+                          className="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white"
+                        />
+                        <input
+                          type="number"
+                          step="0.5"
+                          min="0"
+                          required
+                          value={criterion.marks}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setRubricCriteria((prev) =>
+                              prev.map((item, i) => (i === idx ? { ...item, marks: val } : item))
+                            );
+                          }}
+                          placeholder="Marks"
+                          className="w-24 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-mono focus:bg-white"
+                        />
+                        <button
+                          type="button"
+                          disabled={rubricCriteria.length <= 1}
+                          onClick={() =>
+                            setRubricCriteria((prev) => prev.filter((_, i) => i !== idx))
+                          }
+                          className="p-2 text-slate-400 hover:text-rose-600 disabled:opacity-30 disabled:cursor-not-allowed rounded-lg cursor-pointer"
+                          title="Remove Criterion"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
                 <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-100">
                   <button
                     type="button"
-                    onClick={() => setShowRubricModal(false)}
+                    onClick={() => {
+                      setShowRubricModal(false);
+                      setEditingRubricId(null);
+                      setRubricError('');
+                    }}
                     className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold cursor-pointer"
                   >
                     Cancel
@@ -3213,7 +3445,7 @@ export default function AdminDashboard() {
                     type="submit"
                     className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold cursor-pointer shadow-xs"
                   >
-                    Save Rubric
+                    {editingRubricId ? 'Update Rubric' : 'Save Rubric'}
                   </button>
                 </div>
               </form>
